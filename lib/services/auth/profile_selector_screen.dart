@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:advocatus/screens/cliente_panels/proteccion_appbogator_screen.dart';
 import 'package:advocatus/services/auth/biometric_auth_service.dart';
 import 'package:advocatus/services/auth/saved_accounts_service.dart';
 import 'package:advocatus/services/push/push_notifications_service.dart';
@@ -108,6 +110,13 @@ class _ProfileSelectorScreenState extends State<ProfileSelectorScreen> {
 
       if (!mounted) return;
 
+      final perfilNormalizado = _normalizarPerfil(cuenta.perfil);
+
+      if (perfilNormalizado == 'cliente' || perfilNormalizado == 'clientes') {
+        await _redirigirClienteConProteccion(cuenta.id);
+        return;
+      }
+
       final ruta = _rutaPorPerfil(cuenta.perfil);
       final argumentos = _necesitaId(cuenta.perfil) ? cuenta.id : null;
 
@@ -124,6 +133,38 @@ class _ProfileSelectorScreenState extends State<ProfileSelectorScreen> {
         _autenticando = false;
         _mensaje = 'No se pudo activar el perfil: $e';
       });
+    }
+  }
+
+  Future<void> _redirigirClienteConProteccion(int id) async {
+    final prefs = await SharedPreferences.getInstance();
+
+    final key = 'proteccion_appbogator_mostrada_cliente_$id';
+    final yaMostrada = prefs.getBool(key) ?? false;
+
+    if (!mounted) return;
+
+    if (!yaMostrada) {
+      await prefs.setBool(key, true);
+
+      if (!mounted) return;
+
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ProteccionAppBogatorScreen(
+            clienteId: id,
+          ),
+        ),
+        (route) => false,
+      );
+    } else {
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        '/panel-cliente',
+        (route) => false,
+        arguments: id,
+      );
     }
   }
 

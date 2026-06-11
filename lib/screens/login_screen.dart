@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'registro_usuario_screen.dart';
 import 'registro_socio_screen.dart';
+import 'package:advocatus/screens/cliente_panels/proteccion_appbogator_screen.dart';
 
 // PUSH NOTIFICATIONS
 import 'package:advocatus/services/push/push_notifications_service.dart';
@@ -162,8 +163,8 @@ class _LoginScreenState extends State<LoginScreen> {
       }
 
       final usuario = tipoLogin == 'cliente'
-        ? decoded['cliente']
-        : decoded['usuario'];
+          ? decoded['cliente']
+          : decoded['usuario'];
 
       if (usuario == null || usuario is! Map<String, dynamic>) {
         if (!mounted) return;
@@ -194,8 +195,6 @@ class _LoginScreenState extends State<LoginScreen> {
         });
         return;
       }
-
-      
 
       final prefs = await SharedPreferences.getInstance();
 
@@ -249,6 +248,36 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _redirigirClienteConProteccion(int id) async {
+    final prefs = await SharedPreferences.getInstance();
+
+    final key = 'proteccion_appbogator_mostrada_cliente_$id';
+    final yaMostrada = prefs.getBool(key) ?? false;
+
+    if (!mounted) return;
+
+    if (!yaMostrada) {
+      await prefs.setBool(key, true);
+
+      if (!mounted) return;
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ProteccionAppBogatorScreen(
+            clienteId: id,
+          ),
+        ),
+      );
+    } else {
+      Navigator.pushReplacementNamed(
+        context,
+        '/panel-cliente',
+        arguments: id,
+      );
+    }
+  }
+
   void _redirigirSegunPerfil(String perfil, int id, String correoBd) {
     switch (perfil) {
       case 'admin':
@@ -271,11 +300,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       case 'cliente':
       case 'clientes':
-        Navigator.pushReplacementNamed(
-          context,
-          '/panel-cliente',
-          arguments: id,
-        );
+        _redirigirClienteConProteccion(id);
         break;
 
       case 'abogado':
@@ -643,9 +668,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ).copyWith(
                 suffixIcon: IconButton(
                   icon: Icon(
-                    ocultarPassword
-                        ? Icons.visibility
-                        : Icons.visibility_off,
+                    ocultarPassword ? Icons.visibility : Icons.visibility_off,
                     color: Colors.white70,
                   ),
                   onPressed: () {
@@ -748,7 +771,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ],
             const SizedBox(height: 14),
-           TextButton(
+            TextButton(
               onPressed: cargando
                   ? null
                   : () {
