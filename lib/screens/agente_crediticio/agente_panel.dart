@@ -10,6 +10,7 @@ import 'package:advocatus/screens/common/notificaciones/notificaciones_screen.da
 import 'package:advocatus/screens/common/perfil/perfil_verificado_screen.dart';
 import 'package:advocatus/screens/common/soporte/soporte_screen.dart';
 import 'package:advocatus/screens/common/ubicacion/ubicacion_tiempo_real_screen.dart';
+import 'package:advocatus/screens/common/mensajes/mensajes_screen.dart';
 
 // WIDGET COMÚN
 import 'package:advocatus/screens/common/estado_profesional/estado_profesional_widget.dart';
@@ -38,6 +39,24 @@ class _PanelAgenteCrediticioState extends State<PanelAgenteCrediticio> {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => page),
+    );
+  }
+
+  void _abrirMensajes() {
+    if (widget.agenteId <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo identificar al profesional.'),
+        ),
+      );
+      return;
+    }
+
+    _go(
+      MensajesScreen(
+        usuarioTipo: 'profesional',
+        usuarioId: widget.agenteId,
+      ),
     );
   }
 
@@ -409,9 +428,9 @@ class _PanelAgenteCrediticioState extends State<PanelAgenteCrediticio> {
                               onTap: _abrirSimuladorCredito,
                             ),
                             _quickAction(
-                              icon: Icons.support_agent_outlined,
-                              label: 'Soporte',
-                              onTap: () => _go(const SoporteScreen()),
+                              icon: Icons.chat_bubble_outline_rounded,
+                              label: 'Mensajes',
+                              onTap: _abrirMensajes,
                             ),
                           ],
                         ),
@@ -421,6 +440,14 @@ class _PanelAgenteCrediticioState extends State<PanelAgenteCrediticio> {
                           subtitle:
                               'Módulos obligatorios para todos los socios.',
                         ),
+                        _tile(
+                          icon: Icons.chat_bubble_outline_rounded,
+                          title: 'Mensajes con clientes',
+                          subtitle:
+                              'Conversa con clientes de casos aceptados o en proceso.',
+                          onTap: _abrirMensajes,
+                        ),
+                        _gap(),
                         _tile(
                           icon: Icons.verified_user_outlined,
                           title: 'Perfil profesional verificado',

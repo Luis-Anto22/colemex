@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'casos_archivados_screen.dart';
 import '../../services/api_services/cliente_profesionales_api.dart';
 import '../../services/api_services/api_client.dart';
+import '../../theme/legal_chrome_theme_controller.dart';
 
 class PanelInicio extends StatefulWidget {
   final String nombreUsuario;
@@ -30,8 +31,6 @@ class PanelInicio extends StatefulWidget {
 }
 
 class _PanelInicioState extends State<PanelInicio> {
-  static const Color _bg = Color(0xFF050B14);
-  static const Color _card = Color(0xFF111B28);
   static const Color _gold = Color(0xFFD6A84F);
   static const Color _red = Color(0xFFB8322D);
 
@@ -51,8 +50,12 @@ class _PanelInicioState extends State<PanelInicio> {
   String _errorCasos = '';
   List<Map<String, dynamic>> _casos = [];
 
+  bool _cargandoHistorial = true;
+  String _errorHistorial = '';
+  List<Map<String, dynamic>> _historialCasos = [];
+
   int _totalActivos = 0;
-  int _totalArchivados = 0;
+
 
   @override
   void initState() {
@@ -62,6 +65,11 @@ class _PanelInicioState extends State<PanelInicio> {
     _busquedaController.addListener(_onBusquedaChanged);
     _cargarEspecialidades();
     _cargarMisCasos();
+<<<<<<< HEAD
+=======
+    _cargarHistorialCliente();
+    LegalChromeThemeController.init();
+>>>>>>> 4cf5bdeb (Actualizacion 03-12-26)
   }
 
   @override
@@ -85,6 +93,16 @@ class _PanelInicioState extends State<PanelInicio> {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getInt('id') ?? 0;
   }
+<<<<<<< HEAD
+=======
+
+  Future<void> _cargarTodoInicio() async {
+    await Future.wait([
+      _cargarMisCasos(),
+      _cargarHistorialCliente(),
+    ]);
+  }
+>>>>>>> 4cf5bdeb (Actualizacion 03-12-26)
 
   Future<void> _cargarMisCasos() async {
     if (!mounted) return;
@@ -135,6 +153,49 @@ class _PanelInicioState extends State<PanelInicio> {
     }
   }
 
+  Future<void> _cargarHistorialCliente() async {
+    if (!mounted) return;
+
+    setState(() {
+      _cargandoHistorial = true;
+      _errorHistorial = '';
+    });
+
+    try {
+      final clienteId = await _obtenerClienteId();
+
+      if (clienteId <= 0) {
+        if (!mounted) return;
+
+        setState(() {
+          _cargandoHistorial = false;
+          _errorHistorial = 'No se pudo identificar al cliente.';
+          _historialCasos = [];
+        });
+        return;
+      }
+
+      final historial = await _api.getHistorialCasosCliente(
+        clienteId: clienteId,
+        limit: 10,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _historialCasos = historial;
+        _cargandoHistorial = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+
+      setState(() {
+        _cargandoHistorial = false;
+        _errorHistorial = 'No se pudo cargar el historial.';
+      });
+    }
+  }
+
   Future<void> _cargarConteoCasos() async {
     try {
       final clienteId = await _obtenerClienteId();
@@ -147,7 +208,6 @@ class _PanelInicioState extends State<PanelInicio> {
 
       setState(() {
         _totalActivos = conteo['activos'] ?? _totalActivos;
-        _totalArchivados = conteo['archivados'] ?? 0;
       });
     } catch (_) {
       // No rompemos la pantalla si falla solo el conteo.
@@ -359,42 +419,6 @@ class _PanelInicioState extends State<PanelInicio> {
     }
   }
 
-  Color _colorServicio(String servicio) {
-    switch (_normalizarServicio(servicio)) {
-      case 'abogados':
-      case 'abogado':
-        return const Color(0xFFD6A84F);
-      case 'ajustadores':
-      case 'ajustador':
-        return const Color(0xFF54C26B);
-      case 'peritos en criminalistica':
-      case 'perito en criminalistica':
-        return const Color(0xFF5D93FF);
-      case 'valuadores':
-      case 'valuador':
-        return const Color(0xFF49C591);
-      case 'investigadores':
-      case 'investigador':
-        return const Color(0xFF5D93FF);
-      case 'psicologos':
-      case 'psicologo':
-        return const Color(0xFF9B5CFF);
-      case 'agentes inmobiliarios':
-      case 'agente inmobiliario':
-        return const Color(0xFF49C591);
-      case 'contadores':
-      case 'contador':
-        return const Color(0xFF9B5CFF);
-      case 'agentes crediticios':
-      case 'agente crediticio':
-        return const Color(0xFF59C37A);
-      case 'asistencia vial':
-      case 'asistencia_vial':
-        return const Color(0xFFE59A36);
-      default:
-        return _gold;
-    }
-  }
 
   Color _colorEstado(String estado) {
     switch (estado.toLowerCase()) {
@@ -403,7 +427,13 @@ class _PanelInicioState extends State<PanelInicio> {
       case 'en proceso':
         return const Color(0xFFD6A84F);
       case 'finalizado':
+      case 'finalizada':
+      case 'completado':
+      case 'completada':
         return const Color(0xFF54C26B);
+      case 'cancelado':
+      case 'cancelada':
+        return _red;
       default:
         return const Color(0xFF97A3B6);
     }
@@ -418,6 +448,35 @@ class _PanelInicioState extends State<PanelInicio> {
     if (value.length >= 10) return value.substring(0, 10);
 
     return value;
+  }
+
+  String _tituloCaso(Map<String, dynamic> caso) {
+    final titulo = caso['titulo']?.toString().trim() ?? '';
+    if (titulo.isNotEmpty) return titulo;
+
+    final servicio = caso['servicio']?.toString().trim() ?? '';
+    if (servicio.isNotEmpty) return 'Solicitud de $servicio';
+
+    return 'Caso #${caso['id'] ?? ''}';
+  }
+
+  String _profesionalCaso(Map<String, dynamic> caso) {
+    final profesional = caso['profesional_nombre']?.toString().trim() ??
+        caso['nombre_profesional']?.toString().trim() ??
+        caso['profesional']?['nombre']?.toString().trim() ??
+        '';
+
+    return profesional.isEmpty ? 'Profesional no asignado' : profesional;
+  }
+
+  String _descripcionCaso(Map<String, dynamic> caso) {
+    final descripcion = caso['descripcion']?.toString().trim() ?? '';
+    return descripcion.isEmpty ? 'Sin descripción registrada.' : descripcion;
+  }
+
+  String _estadoTexto(Map<String, dynamic> caso) {
+    final estado = caso['estado']?.toString().trim() ?? '';
+    return estado.isEmpty ? 'sin estado' : estado;
   }
 
   Future<void> _archivarCaso(int index) async {
@@ -441,7 +500,7 @@ class _PanelInicioState extends State<PanelInicio> {
         const SnackBar(content: Text('Caso archivado')),
       );
 
-      await _cargarMisCasos();
+      await _cargarTodoInicio();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(res['message'] ?? 'No se pudo archivar')),
@@ -470,7 +529,7 @@ class _PanelInicioState extends State<PanelInicio> {
         const SnackBar(content: Text('Caso eliminado')),
       );
 
-      await _cargarMisCasos();
+      await _cargarTodoInicio();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(res['message'] ?? 'No se pudo eliminar')),
@@ -505,7 +564,7 @@ class _PanelInicioState extends State<PanelInicio> {
       const SnackBar(content: Text('Casos archivados')),
     );
 
-    await _cargarMisCasos();
+    await _cargarTodoInicio();
   }
 
   Future<void> _eliminarSeleccionados() async {
@@ -535,7 +594,7 @@ class _PanelInicioState extends State<PanelInicio> {
       const SnackBar(content: Text('Casos eliminados')),
     );
 
-    await _cargarMisCasos();
+    await _cargarTodoInicio();
   }
 
   void _toggleSeleccionCaso(int index) {
@@ -571,67 +630,41 @@ class _PanelInicioState extends State<PanelInicio> {
     widget.onAbrirServicios();
   }
 
-  Widget _buildTopHeader(bool compact) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(6, compact ? 2 : 8, 6, 0),
-      child: Row(
-        children: [
-          IconButton(
-            onPressed: () {},
-            icon: const Icon(Icons.menu_rounded, color: Colors.white, size: 28),
-          ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _saludo(),
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.88),
-                    fontSize: compact ? 18 : 21,
-                    fontWeight: FontWeight.w400,
+  void _mostrarDetalleHistorial(Map<String, dynamic> caso) {
+    final estado = _estadoTexto(caso);
+    final servicio = caso['servicio']?.toString().trim() ?? 'Servicio';
+    final fechaRaw = caso['fecha_finalizacion']?.toString() ??
+        caso['fecha_creacion']?.toString() ??
+        caso['created_at']?.toString() ??
+        caso['fecha']?.toString() ??
+        '';
+    final fecha = _fechaCorta(fechaRaw);
+    final color = _colorEstado(estado);
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (_) {
+        return SafeArea(
+          child: Container(
+            margin: const EdgeInsets.all(14),
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
+            decoration: BoxDecoration(
+              color: _surface,
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(color: _lineColor),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(
+                    alpha: LegalChromeThemeController.modoOscuro.value ? 0.45 : 0.16,
                   ),
-                ),
-                Text(
-                  '${_primerNombre()}!',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: compact ? 24 : 29,
-                    fontWeight: FontWeight.w900,
-                    height: 1,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.location_on_rounded,
-                      color: _gold,
-                      size: 19,
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        'Chalco, Estado de México',
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.74),
-                          fontSize: compact ? 13 : 15,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 3),
-                    Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      color: Colors.white.withValues(alpha: 0.72),
-                      size: 18,
-                    ),
-                  ],
+                  blurRadius: 28,
+                  offset: const Offset(0, -8),
                 ),
               ],
             ),
+<<<<<<< HEAD
           ),
           Stack(
             clipBehavior: Clip.none,
@@ -665,33 +698,264 @@ class _PanelInicioState extends State<PanelInicio> {
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 10,
+=======
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 52,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: _secondaryText.withValues(alpha: 0.35),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Container(
+                        width: 58,
+                        height: 58,
+                        decoration: BoxDecoration(
+                          color: _gold.withValues(alpha: 0.13),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: _gold.withValues(alpha: 0.25),
+                          ),
+                        ),
+                        child: Icon(
+                          _iconoServicio(servicio),
+                          color: _gold,
+                          size: 31,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Text(
+                          _tituloCaso(caso),
+                          style: TextStyle(
+                            color: _primaryText,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                            height: 1.08,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.13),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: color.withValues(alpha: 0.25)),
+                    ),
+                    child: Text(
+                      estado,
+                      style: TextStyle(
+                        color: color,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  _detalleHistorialLinea(
+                    Icons.miscellaneous_services_rounded,
+                    'Servicio',
+                    servicio.isEmpty ? 'Servicio no especificado' : servicio,
+                  ),
+                  _detalleHistorialLinea(
+                    Icons.calendar_month_rounded,
+                    'Fecha',
+                    fecha.isEmpty ? 'Fecha no disponible' : fecha,
+                  ),
+                  _detalleHistorialLinea(
+                    Icons.folder_open_rounded,
+                    'Expediente',
+                    '#${caso['id'] ?? ''}',
+                  ),
+                  _detalleHistorialLinea(
+                    Icons.person_outline_rounded,
+                    'Profesional',
+                    _profesionalCaso(caso),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Descripción',
+                    style: TextStyle(
+                      color: _primaryText,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 17,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _descripcionCaso(caso),
+                    style: TextStyle(
+                      color: _secondaryText,
+                      height: 1.35,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _detalleHistorialLinea(IconData icon, String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 13),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: _goldVisual, size: 22),
+          const SizedBox(width: 11),
+          Expanded(
+            child: RichText(
+              text: TextSpan(
+                style: TextStyle(
+                  color: _secondaryText,
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w600,
+                ),
+                children: [
+                  TextSpan(
+                    text: '$label: ',
+                    style: TextStyle(
+                      color: _primaryText,
+>>>>>>> 4cf5bdeb (Actualizacion 03-12-26)
                       fontWeight: FontWeight.w900,
                     ),
                   ),
-                ),
+                  TextSpan(text: value),
+                ],
               ),
-            ],
+            ),
           ),
-          const SizedBox(width: 8),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _cambiarTema() async {
+    await LegalChromeThemeController.alternar();
+  }
+
+  Color get _pageBackground =>
+      LegalChromeThemeController.modoOscuro.value ? const Color(0xFF07111F) : const Color(0xFFF6F8FC);
+
+  Color get _surface =>
+      LegalChromeThemeController.modoOscuro.value ? const Color(0xFF0F1B2B) : Colors.white;
+
+  Color get _surfaceSoft =>
+      LegalChromeThemeController.modoOscuro.value ? const Color(0xFF132237) : const Color(0xFFEEF2F7);
+
+  Color get _primaryText =>
+      LegalChromeThemeController.modoOscuro.value ? Colors.white : const Color(0xFF15243A);
+
+  Color get _secondaryText =>
+      LegalChromeThemeController.modoOscuro.value ? const Color(0xFFAAB5C4) : const Color(0xFF68768A);
+
+  Color get _lineColor => LegalChromeThemeController.modoOscuro.value
+      ? Colors.white.withValues(alpha: 0.075)
+      : const Color(0xFFDDE3EB);
+
+
+  Color get _goldVisual =>
+      LegalChromeThemeController.modoOscuro.value ? const Color(0xFFD8B15C) : const Color(0xFFC39538);
+
+  Widget _buildTopHeader(bool compact) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(2, compact ? 8 : 12, 2, 0),
+      child: Row(
+        children: [
           Container(
-            width: compact ? 43 : 48,
-            height: compact ? 43 : 48,
-            padding: const EdgeInsets.all(3),
+            width: compact ? 42 : 46,
+            height: compact ? 42 : 46,
+            padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
+              color: _surface,
               shape: BoxShape.circle,
-              border: Border.all(color: _gold.withValues(alpha: 0.7)),
-              color: Colors.white.withValues(alpha: 0.08),
+              border: Border.all(color: _lineColor),
             ),
             child: ClipOval(
               child: Image.asset(
                 'assets/iconos/logo.png',
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) {
-                  return const Icon(
-                    Icons.person_rounded,
-                    color: Colors.white,
-                  );
-                },
+                errorBuilder: (_, __, ___) => Icon(
+                  Icons.person_outline_rounded,
+                  color: _primaryText,
+                  size: 24,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Legal Chrome',
+                  style: TextStyle(
+                    color: _primaryText,
+                    fontSize: compact ? 18 : 20,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.35,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${_saludo()} ${_primerNombre()}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: _secondaryText,
+                    fontSize: compact ? 12 : 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          _HeaderIconButton(
+            icon: LegalChromeThemeController.modoOscuro.value
+                ? Icons.light_mode_outlined
+                : Icons.dark_mode_outlined,
+            tooltip: LegalChromeThemeController.modoOscuro.value ? 'Modo claro' : 'Modo oscuro',
+            foreground: _primaryText,
+            background: _surface,
+            border: _lineColor,
+            onTap: _cambiarTema,
+          ),
+          const SizedBox(width: 8),
+          Container(
+            width: compact ? 40 : 44,
+            height: compact ? 40 : 44,
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: _surface,
+              shape: BoxShape.circle,
+              border: Border.all(color: _goldVisual.withValues(alpha: 0.55)),
+            ),
+            child: ClipOval(
+              child: Image.asset(
+                'assets/iconos/logo.png',
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Icon(
+                  Icons.person_rounded,
+                  color: _secondaryText,
+                ),
               ),
             ),
           ),
@@ -701,22 +965,23 @@ class _PanelInicioState extends State<PanelInicio> {
   }
 
   Widget _buildHeroCard(bool compact) {
+    final heroHeight = compact ? 300.0 : 318.0;
+
     return Container(
-      height: compact ? 250 : 270,
-      margin: const EdgeInsets.only(top: 22),
+      height: heroHeight,
+      margin: const EdgeInsets.only(top: 18),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        borderRadius: BorderRadius.circular(28),
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF121C29), Color(0xFF060B12)],
+          colors: [Color(0xFF163451), Color(0xFF0A1B2D)],
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.35),
-            blurRadius: 22,
-            offset: const Offset(0, 12),
+            color: Colors.black.withValues(alpha: LegalChromeThemeController.modoOscuro.value ? 0.24 : 0.12),
+            blurRadius: 28,
+            offset: const Offset(0, 14),
           ),
         ],
       ),
@@ -725,7 +990,7 @@ class _PanelInicioState extends State<PanelInicio> {
         children: [
           Positioned.fill(
             child: Opacity(
-              opacity: 0.34,
+              opacity: LegalChromeThemeController.modoOscuro.value ? 0.22 : 0.16,
               child: Image.asset(
                 'assets/iconos/mazo-libro.png',
                 fit: BoxFit.cover,
@@ -738,120 +1003,143 @@ class _PanelInicioState extends State<PanelInicio> {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                   colors: [
-                    const Color(0xFF0B111B),
-                    const Color(0xFF0B111B).withValues(alpha: 0.82),
-                    const Color(0xFF0B111B).withValues(alpha: 0.28),
+                    const Color(0xFF102A46).withValues(alpha: 0.96),
+                    const Color(0xFF102A46).withValues(alpha: 0.72),
+                    const Color(0xFF0A1B2D).withValues(alpha: 0.42),
                   ],
                 ),
               ),
             ),
           ),
-          Positioned(
-            right: 26,
-            top: 36,
-            child: InkWell(
-              onTap: () => _irAServicio('Asistencia vial'),
-              borderRadius: BorderRadius.circular(18),
-              child: Container(
-                width: compact ? 100 : 116,
-                height: compact ? 144 : 158,
-                decoration: BoxDecoration(
-                  color: _red,
-                  borderRadius: BorderRadius.circular(18),
-                  boxShadow: [
-                    BoxShadow(
-                      color: _red.withValues(alpha: 0.35),
-                      blurRadius: 18,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(
-                      Icons.emergency_share_rounded,
-                      color: Colors.white,
-                      size: 37,
-                    ),
-                    const SizedBox(height: 10),
-                    const Text(
-                      'SOS',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 28,
-                        letterSpacing: 5,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      'Emergencia\ninmediata',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.86),
-                        fontSize: 13,
-                        height: 1.2,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              compact ? 18 : 24,
+              compact ? 20 : 24,
+              compact ? 18 : 24,
+              20,
             ),
-          ),
-          Positioned(
-            left: compact ? 22 : 28,
-            top: compact ? 26 : 32,
-            right: compact ? 138 : 160,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '¿Qué servicio\nnecesitas hoy?',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: compact ? 25 : 30,
-                    fontWeight: FontWeight.w800,
-                    height: 1.08,
-                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Encuentra la ayuda\nque necesitas.',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: compact ? 25 : 30,
+                              fontWeight: FontWeight.w900,
+                              height: 1.08,
+                              letterSpacing: -0.65,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            'Profesionales verificados para\nacompañarte cuando lo necesites.',
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.72),
+                              fontSize: compact ? 12.5 : 14,
+                              height: 1.3,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    _buildSosButton(compact),
+                  ],
                 ),
-                const SizedBox(height: 14),
-                Text(
-                  'Profesionales verificados listos\npara ayudarte.',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.62),
-                    fontSize: compact ? 13 : 15,
-                    height: 1.25,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
+                const Spacer(),
+                _buildBuscadorHero(compact),
               ],
             ),
-          ),
-          Positioned(
-            left: compact ? 22 : 28,
-            right: compact ? 124 : 170,
-            bottom: 28,
-            child: _buildBuscadorHero(compact),
           ),
         ],
       ),
     );
   }
 
+  Widget _buildSosButton(bool compact) {
+    final size = compact ? 86.0 : 96.0;
+
+    return Semantics(
+      button: true,
+      label: 'SOS, asistencia de emergencia',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => _irAServicio('Asistencia vial'),
+          borderRadius: BorderRadius.circular(22),
+          child: Ink(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              color: _red,
+              borderRadius: BorderRadius.circular(22),
+              boxShadow: [
+                BoxShadow(
+                  color: _red.withValues(alpha: 0.28),
+                  blurRadius: 20,
+                  offset: const Offset(0, 9),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(
+                  Icons.emergency_rounded,
+                  color: Colors.white,
+                  size: 28,
+                ),
+                const SizedBox(height: 5),
+                const Text(
+                  'SOS',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 21,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 2,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Asistencia',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.82),
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildBuscadorHero(bool compact) {
+    final fieldColor = Colors.white.withValues(alpha: 0.10);
+
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          height: compact ? 52 : 58,
+          height: compact ? 52 : 56,
           decoration: BoxDecoration(
-            color: const Color(0xFF151F2D).withValues(alpha: 0.96),
+            color: fieldColor,
             borderRadius: BorderRadius.circular(17),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
           ),
           child: TextField(
             controller: _busquedaController,
@@ -859,18 +1147,18 @@ class _PanelInicioState extends State<PanelInicio> {
             onSubmitted: (_) => _buscar(),
             style: const TextStyle(
               color: Colors.white,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             ),
             decoration: InputDecoration(
-              hintText: 'Buscar servicio...',
+              hintText: '¿Qué servicio estás buscando?',
               hintStyle: TextStyle(
-                color: Colors.white.withValues(alpha: 0.55),
-                fontWeight: FontWeight.w600,
+                color: Colors.white.withValues(alpha: 0.58),
+                fontWeight: FontWeight.w500,
               ),
-              prefixIcon: Icon(
+              prefixIcon: const Icon(
                 Icons.search_rounded,
-                color: Colors.white.withValues(alpha: 0.82),
-                size: 28,
+                color: Colors.white,
+                size: 23,
               ),
               suffixIcon: IconButton(
                 tooltip: 'Buscar',
@@ -887,22 +1175,22 @@ class _PanelInicioState extends State<PanelInicio> {
         ),
         if (_cargandoEspecialidades)
           Padding(
-            padding: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.only(top: 7),
             child: Row(
               children: [
                 const SizedBox(
-                  width: 13,
-                  height: 13,
+                  width: 12,
+                  height: 12,
                   child: CircularProgressIndicator(
-                    strokeWidth: 2,
+                    strokeWidth: 1.8,
                     color: _gold,
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 7),
                 Text(
                   'Cargando especialidades...',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 11.5,
                     color: Colors.white.withValues(alpha: 0.68),
                   ),
                 ),
@@ -912,11 +1200,11 @@ class _PanelInicioState extends State<PanelInicio> {
         if (_sugerenciasBusqueda.isNotEmpty &&
             _busquedaController.text.trim().isNotEmpty)
           Container(
-            margin: const EdgeInsets.only(top: 8),
+            margin: const EdgeInsets.only(top: 7),
             decoration: BoxDecoration(
-              color: const Color(0xFF121C29),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+              color: const Color(0xFF10243A),
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
             ),
             child: Column(
               children: _sugerenciasBusqueda.map((sugerencia) {
@@ -929,7 +1217,7 @@ class _PanelInicioState extends State<PanelInicio> {
                   leading: Icon(
                     _iconoSugerencia(icono),
                     color: _gold,
-                    size: 18,
+                    size: 19,
                   ),
                   title: Text(
                     valor,
@@ -942,8 +1230,8 @@ class _PanelInicioState extends State<PanelInicio> {
                   subtitle: Text(
                     tipo == 'servicio' ? 'Servicio' : 'Especialidad',
                     style: TextStyle(
-                      fontSize: 11,
-                      color: Colors.white.withValues(alpha: 0.48),
+                      fontSize: 10.5,
+                      color: Colors.white.withValues(alpha: 0.52),
                     ),
                   ),
                   onTap: () => _seleccionarSugerencia(sugerencia),
@@ -971,72 +1259,33 @@ class _PanelInicioState extends State<PanelInicio> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _SectionHeader(
-          title: 'Servicios principales',
+          title: 'Servicios',
           action: 'Ver todos',
           onTap: widget.onAbrirServicios,
+          textColor: _primaryText,
+          actionColor: _goldVisual,
         ),
-        const SizedBox(height: 14),
-        GridView.builder(
-          itemCount: servicios.length,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 4,
-            crossAxisSpacing: compact ? 10 : 13,
-            mainAxisSpacing: compact ? 10 : 13,
-            childAspectRatio: compact ? 0.86 : 0.92,
+        const SizedBox(height: 12),
+        SizedBox(
+          height: compact ? 104 : 112,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            itemCount: servicios.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 10),
+            itemBuilder: (context, index) {
+              final servicio = servicios[index];
+              return _ServicioCard(
+                title: _nombreCortoServicio(servicio),
+                icon: _iconoServicio(servicio),
+                foreground: _primaryText,
+                iconColor: _goldVisual,
+                background: _surface,
+                border: _lineColor,
+                onTap: () => _irAServicio(servicio),
+              );
+            },
           ),
-          itemBuilder: (context, index) {
-            final servicio = servicios[index];
-            final color = _colorServicio(servicio);
-
-            return InkWell(
-              onTap: () => _irAServicio(servicio),
-              borderRadius: BorderRadius.circular(18),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: _card,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.055),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.16),
-                      blurRadius: 10,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      _iconoServicio(servicio),
-                      color: color,
-                      size: compact ? 34 : 41,
-                    ),
-                    const SizedBox(height: 9),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Text(
-                        _nombreCortoServicio(servicio),
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.88),
-                          fontSize: compact ? 11 : 12.6,
-                          height: 1.1,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
         ),
       ],
     );
@@ -1049,37 +1298,42 @@ class _PanelInicioState extends State<PanelInicio> {
       case 'agentes inmobiliarios':
         return 'Inmobiliario';
       case 'agentes crediticios':
-        return 'Agentes\nCrediticios';
+        return 'Crédito';
       case 'asistencia vial':
-        return 'Asistencia\nVial';
+        return 'Asistencia vial';
       default:
         return servicio;
     }
   }
 
   Widget _buildServiciosEnCurso(bool compact) {
-    final casosVisibles = _casos.take(3).toList();
+    final casosVisibles = _casos.take(2).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _SectionHeader(
-          title: 'Tus servicios en curso',
+          title: 'Mis casos',
           action: 'Ver todos',
           onTap: _cargarMisCasos,
+          textColor: _primaryText,
+          actionColor: _goldVisual,
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         Container(
           decoration: BoxDecoration(
-            color: _card,
+            color: _surface,
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+            border: Border.all(color: _lineColor),
           ),
           child: _cargandoCasos
-              ? const Padding(
-                  padding: EdgeInsets.all(24),
+              ? Padding(
+                  padding: const EdgeInsets.all(26),
                   child: Center(
-                    child: CircularProgressIndicator(color: _gold),
+                    child: CircularProgressIndicator(
+                      color: _goldVisual,
+                      strokeWidth: 2.4,
+                    ),
                   ),
                 )
               : _errorCasos.isNotEmpty
@@ -1087,21 +1341,43 @@ class _PanelInicioState extends State<PanelInicio> {
                       padding: const EdgeInsets.all(18),
                       child: Text(
                         _errorCasos,
-                        style: const TextStyle(
-                          color: Color(0xFFFFA4A4),
+                        style: TextStyle(
+                          color: LegalChromeThemeController.modoOscuro.value
+                              ? const Color(0xFFFFA4A4)
+                              : const Color(0xFFB3261E),
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                     )
                   : casosVisibles.isEmpty
                       ? Padding(
-                          padding: const EdgeInsets.all(18),
-                          child: Text(
-                            'No tienes servicios en curso.',
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.62),
-                              fontWeight: FontWeight.w600,
-                            ),
+                          padding: const EdgeInsets.all(20),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: _surfaceSoft,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.folder_open_outlined,
+                                  color: _secondaryText,
+                                  size: 22,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  'Aún no tienes servicios en curso.',
+                                  style: TextStyle(
+                                    color: _secondaryText,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         )
                       : Column(
@@ -1144,14 +1420,14 @@ class _PanelInicioState extends State<PanelInicio> {
       background: Container(
         alignment: Alignment.centerLeft,
         padding: const EdgeInsets.only(left: 24),
-        color: Colors.blue,
-        child: const Icon(Icons.archive, color: Colors.white),
+        color: const Color(0xFF2E6F95),
+        child: const Icon(Icons.archive_outlined, color: Colors.white),
       ),
       secondaryBackground: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 24),
-        color: Colors.red,
-        child: const Icon(Icons.delete, color: Colors.white),
+        color: _red,
+        child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
       ),
       confirmDismiss: (direction) async {
         final realIndex = _casos.indexOf(caso);
@@ -1175,19 +1451,19 @@ class _PanelInicioState extends State<PanelInicio> {
             _casosSeleccionados.add(realIndex);
           });
         },
-        child: Container(
-          padding: EdgeInsets.fromLTRB(18, 16, 14, isLast ? 16 : 14),
+        borderRadius: BorderRadius.circular(22),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: EdgeInsets.fromLTRB(16, 15, 14, isLast ? 15 : 13),
           decoration: BoxDecoration(
             color: seleccionado
-                ? Colors.blue.withValues(alpha: 0.12)
+                ? (LegalChromeThemeController.modoOscuro.value
+                    ? Colors.white.withValues(alpha: 0.06)
+                    : const Color(0xFFEAF1F9))
                 : Colors.transparent,
             border: isLast
                 ? null
-                : Border(
-                    bottom: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.055),
-                    ),
-                  ),
+                : Border(bottom: BorderSide(color: _lineColor)),
           ),
           child: Column(
             children: [
@@ -1198,22 +1474,25 @@ class _PanelInicioState extends State<PanelInicio> {
                       value: seleccionado,
                       onChanged: (_) =>
                           _toggleSeleccionCaso(_casos.indexOf(caso)),
-                      activeColor: _gold,
+                      activeColor: _goldVisual,
                     ),
                   Container(
-                    width: 43,
-                    height: 43,
+                    width: 44,
+                    height: 44,
                     decoration: BoxDecoration(
-                      color: colorEstado.withValues(alpha: 0.13),
+                      color: colorEstado.withValues(alpha: 0.12),
                       shape: BoxShape.circle,
+                      border: Border.all(
+                        color: colorEstado.withValues(alpha: 0.20),
+                      ),
                     ),
                     child: Icon(
                       _iconoServicio(servicio),
                       color: colorEstado,
-                      size: 23,
+                      size: 22,
                     ),
                   ),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1223,9 +1502,9 @@ class _PanelInicioState extends State<PanelInicio> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.92),
-                            fontSize: compact ? 14 : 15.5,
-                            fontWeight: FontWeight.w900,
+                            color: _primaryText,
+                            fontSize: compact ? 13.5 : 14.5,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -1238,8 +1517,8 @@ class _PanelInicioState extends State<PanelInicio> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.56),
-                            fontSize: compact ? 12 : 13,
+                            color: _secondaryText,
+                            fontSize: compact ? 11.5 : 12.5,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -1254,32 +1533,33 @@ class _PanelInicioState extends State<PanelInicio> {
                         estado,
                         style: TextStyle(
                           color: colorEstado,
-                          fontSize: compact ? 12 : 13,
-                          fontWeight: FontWeight.w900,
+                          fontSize: compact ? 10.5 : 11.5,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(height: 5),
+                      const SizedBox(height: 4),
                       Text(
                         fecha.isNotEmpty
                             ? fecha
-                            : 'Expediente #${caso['id'] ?? ''}',
+                            : '#${caso['id'] ?? ''}',
                         style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.46),
-                          fontSize: compact ? 10.5 : 12,
+                          color: _secondaryText,
+                          fontSize: compact ? 9.5 : 10.5,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 3),
                   Icon(
                     Icons.chevron_right_rounded,
-                    color: Colors.white.withValues(alpha: 0.55),
+                    color: _secondaryText,
+                    size: 21,
                   ),
                 ],
               ),
               if (showProgress) ...[
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
                 _buildProgressLine(colorEstado),
               ],
             ],
@@ -1292,13 +1572,59 @@ class _PanelInicioState extends State<PanelInicio> {
   Widget _buildProgressLine(Color activeColor) {
     return Row(
       children: [
-        _StepDot(label: 'Solicitado', active: true, color: activeColor),
-        Expanded(child: _StepLine(active: true, color: activeColor)),
-        _StepDot(label: 'Aceptado', active: true, color: activeColor),
-        Expanded(child: _StepLine(active: true, color: activeColor)),
-        _StepDot(label: 'En camino', active: true, color: activeColor),
-        Expanded(child: _StepLine(active: false, color: activeColor)),
-        _StepDot(label: 'Finalizado', active: false, color: activeColor),
+        _StepDot(
+          label: 'Solicitado',
+          active: true,
+          color: activeColor,
+          activeTextColor: _primaryText,
+          inactiveTextColor: _secondaryText,
+          inactiveDotColor: _surfaceSoft,
+        ),
+        Expanded(
+          child: _StepLine(
+            active: true,
+            color: activeColor,
+            inactiveColor: _lineColor,
+          ),
+        ),
+        _StepDot(
+          label: 'Aceptado',
+          active: true,
+          color: activeColor,
+          activeTextColor: _primaryText,
+          inactiveTextColor: _secondaryText,
+          inactiveDotColor: _surfaceSoft,
+        ),
+        Expanded(
+          child: _StepLine(
+            active: true,
+            color: activeColor,
+            inactiveColor: _lineColor,
+          ),
+        ),
+        _StepDot(
+          label: 'En camino',
+          active: true,
+          color: activeColor,
+          activeTextColor: _primaryText,
+          inactiveTextColor: _secondaryText,
+          inactiveDotColor: _surfaceSoft,
+        ),
+        Expanded(
+          child: _StepLine(
+            active: false,
+            color: activeColor,
+            inactiveColor: _lineColor,
+          ),
+        ),
+        _StepDot(
+          label: 'Finalizado',
+          active: false,
+          color: activeColor,
+          activeTextColor: _primaryText,
+          inactiveTextColor: _secondaryText,
+          inactiveDotColor: _surfaceSoft,
+        ),
       ],
     );
   }
@@ -1307,31 +1633,24 @@ class _PanelInicioState extends State<PanelInicio> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Accesos rápidos',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 20,
-            fontWeight: FontWeight.w900,
-          ),
+        _SectionHeader(
+          title: 'Gestión de casos',
+          action: '',
+          onTap: () {},
+          textColor: _primaryText,
+          actionColor: _goldVisual,
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
-              child: _QuickAccess(
-                icon: Icons.folder_rounded,
-                title: 'Mis casos\n($_totalActivos)',
-                color: const Color(0xFF7CA9FF),
-                onTap: _cargarMisCasos,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _QuickAccess(
-                icon: Icons.archive_rounded,
-                title: 'Archivados\n($_totalArchivados)',
-                color: const Color(0xFFD6A84F),
+              child: _CompactAction(
+                icon: Icons.archive_outlined,
+                label: 'Archivados',
+                color: _primaryText,
+                iconColor: _goldVisual,
+                background: _surface,
+                border: _lineColor,
                 onTap: () async {
                   await Navigator.push(
                     context,
@@ -1341,16 +1660,33 @@ class _PanelInicioState extends State<PanelInicio> {
                   );
 
                   if (!mounted) return;
-                  await _cargarMisCasos();
+                  await _cargarTodoInicio();
                 },
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 9),
             Expanded(
-              child: _QuickAccess(
-                icon: Icons.check_box_outlined,
-                title: _modoSeleccionCasos ? 'Cancelar' : 'Seleccionar',
-                color: const Color(0xFF54C26B),
+              child: _CompactAction(
+                icon: Icons.history_outlined,
+                label: 'Historial',
+                color: _primaryText,
+                iconColor: _goldVisual,
+                background: _surface,
+                border: _lineColor,
+                onTap: _cargarHistorialCliente,
+              ),
+            ),
+            const SizedBox(width: 9),
+            Expanded(
+              child: _CompactAction(
+                icon: _modoSeleccionCasos
+                    ? Icons.close_rounded
+                    : Icons.checklist_rounded,
+                label: _modoSeleccionCasos ? 'Cancelar' : 'Seleccionar',
+                color: _primaryText,
+                iconColor: _goldVisual,
+                background: _surface,
+                border: _lineColor,
                 onTap: () {
                   if (_casos.isEmpty) return;
                   setState(() {
@@ -1360,43 +1696,42 @@ class _PanelInicioState extends State<PanelInicio> {
                 },
               ),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _QuickAccess(
-                icon: Icons.history_rounded,
-                title: 'Historial',
-                color: const Color(0xFF8DAAFF),
-                onTap: _cargarMisCasos,
-              ),
-            ),
           ],
         ),
         if (_modoSeleccionCasos && _casosSeleccionados.isNotEmpty) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Row(
             children: [
               Expanded(
                 child: ElevatedButton.icon(
                   onPressed: _archivarSeleccionados,
-                  icon: const Icon(Icons.archive_rounded),
+                  icon: const Icon(Icons.archive_outlined, size: 18),
                   label: const Text('Archivar'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _gold,
-                    foregroundColor: const Color(0xFF111827),
-                    minimumSize: const Size(double.infinity, 48),
+                    backgroundColor: _goldVisual,
+                    foregroundColor: const Color(0xFF172033),
+                    elevation: 0,
+                    minimumSize: const Size(double.infinity, 46),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 9),
               Expanded(
                 child: ElevatedButton.icon(
                   onPressed: _eliminarSeleccionados,
-                  icon: const Icon(Icons.delete_rounded),
+                  icon: const Icon(Icons.delete_outline_rounded, size: 18),
                   label: const Text('Eliminar'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: _red,
                     foregroundColor: Colors.white,
-                    minimumSize: const Size(double.infinity, 48),
+                    elevation: 0,
+                    minimumSize: const Size(double.infinity, 46),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                   ),
                 ),
               ),
@@ -1407,74 +1742,406 @@ class _PanelInicioState extends State<PanelInicio> {
     );
   }
 
+  Widget _buildHistorialPrincipal(bool compact) {
+    final historialVisible = _historialCasos.take(3).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SectionHeader(
+          title: 'Actividad reciente',
+          action: 'Actualizar',
+          onTap: _cargarHistorialCliente,
+          textColor: _primaryText,
+          actionColor: _goldVisual,
+        ),
+        const SizedBox(height: 10),
+        Container(
+          decoration: BoxDecoration(
+            color: _surface,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: _lineColor),
+          ),
+          child: Column(
+            children: [
+              if (_cargandoHistorial)
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: _goldVisual,
+                      strokeWidth: 2.2,
+                    ),
+                  ),
+                )
+              else if (_errorHistorial.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Text(
+                    _errorHistorial,
+                    style: TextStyle(
+                      color: LegalChromeThemeController.modoOscuro.value
+                          ? const Color(0xFFFFA4A4)
+                          : const Color(0xFFB3261E),
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                )
+              else if (historialVisible.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.history_outlined,
+                        color: _secondaryText,
+                        size: 27,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Aún no tienes servicios finalizados o cancelados.',
+                          style: TextStyle(
+                            color: _secondaryText,
+                            fontWeight: FontWeight.w600,
+                            height: 1.3,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                Column(
+                  children: [
+                    for (int i = 0; i < historialVisible.length; i++)
+                      _buildHistorialMiniCard(
+                        historialVisible[i],
+                        compact,
+                        isLast: i == historialVisible.length - 1,
+                      ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildHistorialMiniCard(
+    Map<String, dynamic> caso,
+    bool compact, {
+    required bool isLast,
+  }) {
+    final estado = _estadoTexto(caso);
+    final servicio = caso['servicio']?.toString().trim() ?? '';
+    final fechaRaw = caso['fecha_finalizacion']?.toString() ??
+        caso['fecha_creacion']?.toString() ??
+        caso['created_at']?.toString() ??
+        caso['fecha']?.toString() ??
+        '';
+    final fecha = _fechaCorta(fechaRaw);
+    final colorEstado = _colorEstado(estado);
+
+    return InkWell(
+      onTap: () => _mostrarDetalleHistorial(caso),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+        decoration: BoxDecoration(
+          border: isLast
+              ? null
+              : Border(bottom: BorderSide(color: _lineColor)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: colorEstado.withValues(alpha: 0.11),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                _iconoServicio(servicio),
+                color: colorEstado,
+                size: 21,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _tituloCaso(caso),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: _primaryText,
+                      fontSize: compact ? 13.5 : 14.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    servicio.isNotEmpty
+                        ? servicio
+                        : _profesionalCaso(caso),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: _secondaryText,
+                      fontSize: compact ? 11 : 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  estado,
+                  style: TextStyle(
+                    color: colorEstado,
+                    fontSize: compact ? 10.5 : 11,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  fecha.isNotEmpty ? fecha : '#${caso['id'] ?? ''}',
+                  style: TextStyle(
+                    color: _secondaryText,
+                    fontSize: compact ? 9.5 : 10,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(width: 3),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: _secondaryText,
+              size: 20,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final compact = MediaQuery.of(context).size.width < 380;
 
-    return Container(
-      color: _bg,
-      child: Stack(
-        children: [
-          Positioned(
-            top: -80,
-            left: -80,
-            right: -80,
-            height: 280,
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: Alignment.topCenter,
-                  radius: 0.9,
-                  colors: [
-                    const Color(0xFF233653).withValues(alpha: 0.9),
-                    const Color(0xFF0B1420).withValues(alpha: 0.78),
-                    _bg.withValues(alpha: 0),
-                  ],
+    return ValueListenableBuilder<bool>(
+      valueListenable: LegalChromeThemeController.modoOscuro,
+      builder: (context, _, __) {
+        return AnimatedContainer(
+      duration: const Duration(milliseconds: 220),
+      color: _pageBackground,
+      child: SafeArea(
+        child: RefreshIndicator(
+          color: _goldVisual,
+          backgroundColor: _surface,
+          onRefresh: _cargarTodoInicio,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
+            ),
+            padding: EdgeInsets.fromLTRB(
+              compact ? 16 : 20,
+              0,
+              compact ? 16 : 20,
+              28,
+            ),
+            children: [
+              _buildTopHeader(compact),
+              _buildHeroCard(compact),
+              const SizedBox(height: 25),
+              _buildServiciosPrincipales(compact),
+              const SizedBox(height: 25),
+              _buildServiciosEnCurso(compact),
+              const SizedBox(height: 22),
+              _buildAccesosRapidos(compact),
+              const SizedBox(height: 22),
+              _buildHistorialPrincipal(compact),
+            ],
+          ),
+        ),
+      ),
+        );
+      },
+    );
+  }
+}
+
+class _HeaderIconButton extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final Color foreground;
+  final Color background;
+  final Color border;
+  final VoidCallback onTap;
+
+  const _HeaderIconButton({
+    required this.icon,
+    required this.tooltip,
+    required this.foreground,
+    required this.background,
+    required this.border,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: Ink(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: background,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: border),
+            ),
+            child: Icon(icon, color: foreground, size: 21),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ServicioCard extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final Color foreground;
+  final Color iconColor;
+  final Color background;
+  final Color border;
+  final VoidCallback onTap;
+
+  const _ServicioCard({
+    required this.title,
+    required this.icon,
+    required this.foreground,
+    required this.iconColor,
+    required this.background,
+    required this.border,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Ink(
+          width: 92,
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: border),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: iconColor.withValues(alpha: 0.11),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: iconColor, size: 22),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: foreground,
+                  fontSize: 11.5,
+                  height: 1.08,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-            ),
+            ],
           ),
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 190,
-            child: Opacity(
-              opacity: 0.18,
-              child: Image.asset(
-                'assets/iconos/mazo-libro.png',
-                fit: BoxFit.cover,
-                alignment: Alignment.topCenter,
-                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-              ),
-            ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CompactAction extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+  final Color iconColor;
+  final Color background;
+  final Color border;
+  final VoidCallback onTap;
+
+  const _CompactAction({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.iconColor,
+    required this.background,
+    required this.border,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(15),
+        child: Ink(
+          height: 58,
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(color: border),
           ),
-          SafeArea(
-            child: RefreshIndicator(
-              color: _gold,
-              backgroundColor: _card,
-              onRefresh: _cargarMisCasos,
-              child: ListView(
-                padding: EdgeInsets.fromLTRB(
-                  compact ? 16 : 22,
-                  0,
-                  compact ? 16 : 22,
-                  26,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: iconColor, size: 19),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-                children: [
-                  _buildTopHeader(compact),
-                  _buildHeroCard(compact),
-                  const SizedBox(height: 26),
-                  _buildServiciosPrincipales(compact),
-                  const SizedBox(height: 28),
-                  _buildServiciosEnCurso(compact),
-                  const SizedBox(height: 28),
-                  _buildAccesosRapidos(compact),
-                ],
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -1484,44 +2151,48 @@ class _SectionHeader extends StatelessWidget {
   final String title;
   final String action;
   final VoidCallback onTap;
+  final Color textColor;
+  final Color actionColor;
 
   const _SectionHeader({
     required this.title,
     required this.action,
     required this.onTap,
+    required this.textColor,
+    required this.actionColor,
   });
 
   @override
   Widget build(BuildContext context) {
-    const gold = Color(0xFFD6A84F);
-
     return Row(
       children: [
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 20,
+            style: TextStyle(
+              color: textColor,
+              fontSize: 18,
               fontWeight: FontWeight.w900,
+              letterSpacing: -0.25,
             ),
           ),
         ),
-        InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(10),
-          child: const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-            child: Text(
-              'Ver todos',
-              style: TextStyle(
-                color: gold,
-                fontSize: 14,
-                fontWeight: FontWeight.w900,
+        if (action.isNotEmpty)
+          InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(10),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
+              child: Text(
+                action,
+                style: TextStyle(
+                  color: actionColor,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ),
-        ),
       ],
     );
   }
@@ -1531,43 +2202,54 @@ class _StepDot extends StatelessWidget {
   final String label;
   final bool active;
   final Color color;
+  final Color activeTextColor;
+  final Color inactiveTextColor;
+  final Color inactiveDotColor;
 
   const _StepDot({
     required this.label,
     required this.active,
     required this.color,
+    required this.activeTextColor,
+    required this.inactiveTextColor,
+    required this.inactiveDotColor,
   });
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 58,
+      width: 54,
       child: Column(
         children: [
           Container(
-            width: 20,
-            height: 20,
+            width: 18,
+            height: 18,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: active ? color : const Color(0xFF354254),
+              color: active ? color : inactiveDotColor,
+              border: active
+                  ? null
+                  : Border.all(
+                      color: inactiveTextColor.withValues(alpha: 0.22),
+                    ),
             ),
             child: Icon(
               active ? Icons.check_rounded : Icons.circle,
-              color: active ? const Color(0xFF0B111B) : const Color(0xFF354254),
-              size: active ? 14 : 7,
+              color: active
+                  ? Colors.white
+                  : inactiveTextColor.withValues(alpha: 0.42),
+              size: active ? 12 : 5,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 5),
           Text(
             label,
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: active
-                  ? Colors.white.withValues(alpha: 0.82)
-                  : Colors.white.withValues(alpha: 0.42),
-              fontSize: 10.5,
+              color: active ? activeTextColor : inactiveTextColor,
+              fontSize: 9.5,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -1580,20 +2262,22 @@ class _StepDot extends StatelessWidget {
 class _StepLine extends StatelessWidget {
   final bool active;
   final Color color;
+  final Color inactiveColor;
 
   const _StepLine({
     required this.active,
     required this.color,
+    required this.inactiveColor,
   });
 
   @override
   Widget build(BuildContext context) {
     return Transform.translate(
-      offset: const Offset(0, -13),
+      offset: const Offset(0, -12),
       child: Container(
-        height: 3,
+        height: 2,
         decoration: BoxDecoration(
-          color: active ? color : const Color(0xFF354254),
+          color: active ? color : inactiveColor,
           borderRadius: BorderRadius.circular(999),
         ),
       ),
@@ -1601,52 +2285,3 @@ class _StepLine extends StatelessWidget {
   }
 }
 
-class _QuickAccess extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final Color color;
-  final VoidCallback onTap;
-
-  const _QuickAccess({
-    required this.icon,
-    required this.title,
-    required this.color,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        height: 100,
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
-        decoration: BoxDecoration(
-          color: const Color(0xFF111B28),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.055)),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: color, size: 31),
-            const SizedBox(height: 10),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.82),
-                fontSize: 11.5,
-                height: 1.12,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}

@@ -9,7 +9,10 @@ import 'panel_inicio.dart';
 import 'panel_servicios.dart';
 import 'panel_sos.dart';
 import 'perfil_cliente_screen.dart';
+import 'package:advocatus/screens/cliente_panels/historial_cliente_screen.dart';
+
 import 'package:advocatus/screens/common/notificaciones/notificaciones_screen.dart';
+import 'package:advocatus/screens/common/mensajes/mensajes_screen.dart';
 
 class PanelClienteUI extends StatefulWidget {
   final String nombreUsuario;
@@ -33,6 +36,9 @@ class _PanelClienteUIState extends State<PanelClienteUI> {
   String _especialidadBusqueda = '';
   bool _popupCalificacionMostrado = false;
 
+  int _clienteId = 0;
+  bool _cargandoClienteId = true;
+
   static const List<String> _serviciosDisponibles = [
     'Abogados',
     'Ajustadores',
@@ -50,8 +56,22 @@ class _PanelClienteUIState extends State<PanelClienteUI> {
   void initState() {
     super.initState();
 
+    _cargarClienteId();
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _verificarCalificacionesPendientes();
+    });
+  }
+
+  Future<void> _cargarClienteId() async {
+    final prefs = await SharedPreferences.getInstance();
+    final id = prefs.getInt('id') ?? 0;
+
+    if (!mounted) return;
+
+    setState(() {
+      _clienteId = id;
+      _cargandoClienteId = false;
     });
   }
 
@@ -303,6 +323,27 @@ class _PanelClienteUIState extends State<PanelClienteUI> {
     });
   }
 
+  Widget _buildMensajesPanel() {
+    if (_cargandoClienteId) {
+      return const _MensajesClientePlaceholder(
+        titulo: 'Cargando mensajes',
+        descripcion: 'Preparando tus conversaciones...',
+      );
+    }
+
+    if (_clienteId <= 0) {
+      return const _MensajesClientePlaceholder(
+        titulo: 'No se pudo cargar mensajes',
+        descripcion: 'No se pudo identificar al cliente.',
+      );
+    }
+
+    return MensajesScreen(
+      usuarioTipo: 'cliente',
+      usuarioId: _clienteId,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final panels = [
@@ -323,7 +364,7 @@ class _PanelClienteUIState extends State<PanelClienteUI> {
         onSeleccionarServicio: _cambiarServicio,
       ),
       const PanelSOS(),
-      const _MensajesClientePlaceholder(),
+      _buildMensajesPanel(),
       PanelAjustesCliente(
         nombreUsuario: widget.nombreUsuario,
         onCerrarSesion: _cerrarSesion,
@@ -543,7 +584,13 @@ class _NavItem extends StatelessWidget {
 }
 
 class _MensajesClientePlaceholder extends StatelessWidget {
-  const _MensajesClientePlaceholder();
+  final String titulo;
+  final String descripcion;
+
+  const _MensajesClientePlaceholder({
+    this.titulo = 'Mensajes',
+    this.descripcion = 'Aquí aparecerán tus conversaciones con profesionales.',
+  });
 
   static const Color _bg = Color(0xFF050B14);
   static const Color _card = Color(0xFF111B28);
@@ -567,7 +614,7 @@ class _MensajesClientePlaceholder extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'Aquí aparecerán tus conversaciones con profesionales.',
+              descripcion,
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.58),
                 fontSize: 15,
@@ -592,10 +639,10 @@ class _MensajesClientePlaceholder extends StatelessWidget {
                     size: 54,
                   ),
                   const SizedBox(height: 14),
-                  const Text(
-                    'Mensajes próximamente',
+                  Text(
+                    titulo,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 18,
                       fontWeight: FontWeight.w900,
@@ -603,7 +650,7 @@ class _MensajesClientePlaceholder extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Cuando actives el chat, tus conversaciones se mostrarán aquí.',
+                    descripcion,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.55),
@@ -818,7 +865,14 @@ class PanelAjustesCliente extends StatelessWidget {
                       title: 'Historial',
                       subtitle: 'Servicios anteriores',
                       color: _purple,
-                      onTap: () => _proximamente(context, 'Historial'),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const HistorialClienteScreen(),
+                          ),
+                        );
+                      },
                     ),
                     _ProfileActionCard(
                       icon: Icons.credit_card_rounded,

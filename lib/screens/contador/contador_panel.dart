@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+
 import 'package:advocatus/screens/common/perfil/perfil_verificado_screen.dart';
 import 'package:advocatus/screens/common/ubicacion/ubicacion_tiempo_real_screen.dart';
 import 'package:advocatus/screens/common/ingresos/ingresos_screen.dart';
 import 'package:advocatus/screens/common/calificaciones/calificaciones_screen.dart';
 import 'package:advocatus/screens/common/notificaciones/notificaciones_screen.dart';
 import 'package:advocatus/screens/common/configuracion/configuracion_screen.dart';
+import 'package:advocatus/screens/common/mensajes/mensajes_screen.dart';
 
 import 'contador_casos.dart';
 import 'contador_perfil.dart';
@@ -87,6 +89,26 @@ class _ContadorPanelState extends State<ContadorPanel> {
 
   void _go(Widget screen) {
     Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+  }
+
+  void _abrirMensajes() {
+    final contadorId = widget.idContador ?? 0;
+
+    if (contadorId <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo identificar al profesional.'),
+        ),
+      );
+      return;
+    }
+
+    _go(
+      MensajesScreen(
+        usuarioTipo: 'profesional',
+        usuarioId: contadorId,
+      ),
+    );
   }
 
   Widget _sectionHeader(String title, {String? subtitle}) {
@@ -220,6 +242,8 @@ class _ContadorPanelState extends State<ContadorPanel> {
               Text(
                 label,
                 textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.w800,
@@ -459,6 +483,12 @@ class _ContadorPanelState extends State<ContadorPanel> {
                             ),
                             const SizedBox(width: 10),
                             _quickAction(
+                              icon: Icons.chat_bubble_outline_rounded,
+                              label: 'Mensajes',
+                              onTap: _abrirMensajes,
+                            ),
+                            const SizedBox(width: 10),
+                            _quickAction(
                               icon: Icons.location_on_outlined,
                               label: 'Ubicación',
                               onTap: () => _go(
@@ -473,6 +503,14 @@ class _ContadorPanelState extends State<ContadorPanel> {
                           subtitle:
                               'Módulos obligatorios para todos los socios.',
                         ),
+                        _tile(
+                          icon: Icons.chat_bubble_outline_rounded,
+                          title: 'Mensajes con clientes',
+                          subtitle:
+                              'Conversa con clientes de casos aceptados o en proceso.',
+                          onTap: _abrirMensajes,
+                        ),
+                        const SizedBox(height: 10),
                         _tile(
                           icon: Icons.verified_user_outlined,
                           title: 'Perfil profesional verificado',
@@ -547,7 +585,7 @@ class _ContadorPanelState extends State<ContadorPanel> {
                           onTap: () => _go(
                             NominaEmpleados(
                               idContador: widget.idContador ?? 0,
-                             ),
+                            ),
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -565,13 +603,15 @@ class _ContadorPanelState extends State<ContadorPanel> {
                         _tile(
                           icon: Icons.business_center_outlined,
                           title: 'Clientes y empresas',
-                          subtitle: 'Gestión de clientes y relaciones contables.',
+                          subtitle:
+                              'Gestión de clientes y relaciones contables.',
                           onTap: () => _go(
                             ContadorClientes(
                               idContador: widget.idContador ?? 0,
                             ),
                           ),
                         ),
+                        const SizedBox(height: 10),
                         _tile(
                           icon: Icons.receipt_long_outlined,
                           title: 'Facturación CFDI',
@@ -582,7 +622,6 @@ class _ContadorPanelState extends State<ContadorPanel> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 10),
                         const SizedBox(height: 10),
                         _tile(
                           icon: Icons.folder_copy_outlined,
