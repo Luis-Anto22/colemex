@@ -20,6 +20,7 @@ class _HistorialScreenState extends State<HistorialScreen> {
 
   int profesionalId = 0;
   String perfil = '';
+  int _solicitudActual = 0;
 
   @override
   void initState() {
@@ -27,47 +28,86 @@ class _HistorialScreenState extends State<HistorialScreen> {
     _cargar();
   }
 
+  // Conserva la firma de CommonApi y evita resultados de peticiones antiguas.
   Future<void> _cargar() async {
-    final prefs = await SharedPreferences.getInstance();
+    final solicitud = ++_solicitudActual;
+    if (!mounted) return;
 
-    profesionalId = prefs.getInt('id') ?? 0;
-    perfil = (prefs.getString('perfil') ?? '').trim();
-
-    if (profesionalId <= 0) {
-      setState(() {
-        cargando = false;
-        mensaje = 'ID no válido';
-      });
-      return;
-    }
+    setState(() {
+      cargando = true;
+      mensaje = '';
+    });
 
     try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted || solicitud != _solicitudActual) return;
+
+      final id = prefs.getInt('id') ?? 0;
+      final perfilGuardado = (prefs.getString('perfil') ?? '').trim();
+
+      if (id <= 0) {
+        setState(() {
+          profesionalId = 0;
+          perfil = '';
+          items = [];
+          cargando = false;
+          mensaje = 'No encontramos una sesión de profesional. Inicia sesión nuevamente.';
+        });
+        return;
+      }
+
+      // El backend DEBE obtener la identidad del token y comprobar
+      // que id corresponda al profesional autenticado.
       final data = await api.getHistorial(
-        profesionalId: profesionalId,
-        perfil: perfil,
+        profesionalId: id,
+        perfil: perfilGuardado,
       );
 
-      if (!mounted) return;
-
+      if (!mounted || solicitud != _solicitudActual) return;
       setState(() {
+        profesionalId = id;
+        perfil = perfilGuardado;
         items = data;
         cargando = false;
         mensaje = '';
       });
-    } catch (e) {
-      if (!mounted) return;
-
+    } catch (error) {
+      if (!mounted || solicitud != _solicitudActual) return;
       setState(() {
+        items = [];
         cargando = false;
-        mensaje = 'Error: $e';
+        mensaje = _mensajeError(error);
       });
     }
   }
 
+  // Mensajes claros para el usuario, sin exponer detalles internos del servidor.
+  String _mensajeError(Object error) {
+    final detalle = error.toString().toLowerCase();
+
+    if (detalle.contains('401') ||
+        detalle.contains('unauthorized') ||
+        detalle.contains('unauthenticated')) {
+      return 'Tu sesión no es válida o expiró. Inicia sesión nuevamente.';
+    }
+    if (detalle.contains('403') || detalle.contains('forbidden')) {
+      return 'No tienes permiso para consultar este historial.';
+    }
+    if (detalle.contains('socketexception') ||
+        detalle.contains('connection') ||
+        detalle.contains('timeout') ||
+        detalle.contains('timed out')) {
+      return 'No pudimos conectar con el servidor. Verifica tu conexión e inténtalo otra vez.';
+    }
+    return 'No fue posible cargar el historial. Inténtalo nuevamente.';
+  }
+
   Map<String, dynamic> _asMap(dynamic value) {
     if (value is Map<String, dynamic>) return value;
-    if (value is Map) return Map<String, dynamic>.from(value);
-    return {};
+    if (value is Map) {
+      return value.map((key, data) => MapEntry(key.toString(), data));
+    }
+    return <String, dynamic>{};
   }
 
   String _texto(dynamic value, [String fallback = '']) {
@@ -105,16 +145,19 @@ class _HistorialScreenState extends State<HistorialScreen> {
   }
 
   String _servicio(Map<String, dynamic> item) {
-  final servicio = _texto(item['servicio']);
-  if (servicio.isNotEmpty) return servicio;
+    final servicio = _texto(item['servicio']);
+    if (servicio.isNotEmpty) return servicio;
 
-  final tipoAuxilio = _asMap(item['tipo_auxilio']);
-  final nombreTipo = _texto(tipoAuxilio['nombre']);
+    final tipoAuxilio = item['tipo_auxilio'];
+    if (tipoAuxilio is String && tipoAuxilio.trim().isNotEmpty) {
+      return tipoAuxilio.trim();
+    }
 
-  if (nombreTipo.isNotEmpty) return nombreTipo;
+    final nombreTipo = _texto(_asMap(tipoAuxilio)['nombre']);
+    if (nombreTipo.isNotEmpty) return nombreTipo;
 
-  return 'Servicio no especificado';
-}
+    return 'Servicio no especificado';
+  }
 
   String _estado(Map<String, dynamic> item) {
     return _texto(item['estado'], 'sin estado');
@@ -141,25 +184,23 @@ class _HistorialScreenState extends State<HistorialScreen> {
   }
 
   String _fecha(Map<String, dynamic> item) {
-  final posibles = [
-    item['fecha_finalizacion'],
-    item['fecha_solicitud'],
-    item['inicio'],
-    item['fecha_creacion'],
-    item['created_at'],
-    item['creado_en'],
-    item['fecha'],
-  ];
+    final posibles = [
+      item['fecha_finalizacion'],
+      item['fecha_solicitud'],
+      item['inicio'],
+      item['fecha_creacion'],
+      item['fecha_cita'],
+      item['created_at'],
+      item['creado_en'],
+      item['fecha'],
+    ];
 
-  for (final value in posibles) {
-    final text = _texto(value);
-    if (text.isNotEmpty) {
-      return _fmtFecha(text);
+    for (final value in posibles) {
+      final texto = _texto(value);
+      if (texto.isNotEmpty) return _fmtFecha(texto);
     }
+    return 'Fecha no disponible';
   }
-
-  return 'Fecha no disponible';
-}
 
   String _fmtFecha(String value) {
     final raw = value.trim().replaceFirst('T', ' ');
@@ -196,13 +237,15 @@ class _HistorialScreenState extends State<HistorialScreen> {
       case 'pendiente':
         return 'Pendiente';
       case 'en proceso':
-      case 'confirmada':
         return 'En proceso';
+      case 'confirmada':
+        return 'Confirmada';
       case 'finalizado':
       case 'finalizada':
-      case 'completada':
       case 'completado':
         return 'Finalizado';
+      case 'completada':
+        return 'Completada';
       case 'cancelado':
       case 'cancelada':
         return 'Cancelado';
@@ -225,6 +268,7 @@ class _HistorialScreenState extends State<HistorialScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (_) {
         final colorEstado = _colorEstado(estado);
 
@@ -260,7 +304,7 @@ class _HistorialScreenState extends State<HistorialScreen> {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: colorEstado.withOpacity(0.12),
+                      color: colorEstado.withAlpha(31),
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
@@ -322,8 +366,8 @@ class _HistorialScreenState extends State<HistorialScreen> {
           Expanded(
             child: RichText(
               text: TextSpan(
-                style: const TextStyle(
-                  color: Colors.black87,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontSize: 14,
                 ),
                 children: [
@@ -403,7 +447,7 @@ class _HistorialScreenState extends State<HistorialScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 12.5,
-                          color: Colors.grey.shade700,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -417,7 +461,7 @@ class _HistorialScreenState extends State<HistorialScreen> {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: colorEstado.withOpacity(0.12),
+                  color: colorEstado.withAlpha(31),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
@@ -445,7 +489,8 @@ class _HistorialScreenState extends State<HistorialScreen> {
         title: const Text('Historial de servicios'),
         actions: [
           IconButton(
-            onPressed: _cargar,
+            onPressed: cargando ? null : _cargar,
+            tooltip: 'Actualizar historial',
             icon: const Icon(Icons.refresh),
           ),
         ],
@@ -476,8 +521,33 @@ class _HistorialScreenState extends State<HistorialScreen> {
             else if (items.isEmpty)
               Expanded(
                 child: Center(
-                  child: Text(
-                    mensaje.isEmpty ? 'Sin historial.' : mensaje,
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          mensaje.isEmpty
+                              ? Icons.inventory_2_outlined
+                              : Icons.info_outline,
+                          size: 42,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          mensaje.isEmpty
+                              ? 'Todavía no hay servicios en el historial.'
+                              : mensaje,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          onPressed: _cargar,
+                          icon: const Icon(Icons.refresh),
+                          label: const Text('Reintentar'),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               )

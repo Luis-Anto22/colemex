@@ -10,6 +10,7 @@ import 'package:advocatus/screens/common/notificaciones/notificaciones_screen.da
 import 'package:advocatus/screens/common/perfil/perfil_verificado_screen.dart';
 import 'package:advocatus/screens/common/soporte/soporte_screen.dart';
 import 'package:advocatus/screens/common/ubicacion/ubicacion_tiempo_real_screen.dart';
+import 'package:advocatus/screens/common/mensajes/mensajes_screen.dart';
 
 // WIDGET COMÚN
 import 'package:advocatus/screens/common/estado_profesional/estado_profesional_widget.dart';
@@ -42,6 +43,24 @@ class _PanelAgentesInmobiliariosState extends State<PanelAgentesInmobiliarios> {
 
   void _go(Widget page) {
     Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+  }
+
+  void _abrirMensajes() {
+    if (widget.agenteId <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo identificar al profesional.'),
+        ),
+      );
+      return;
+    }
+
+    _go(
+      MensajesScreen(
+        usuarioTipo: 'profesional',
+        usuarioId: widget.agenteId,
+      ),
+    );
   }
 
   String _saludoPorHora() {
@@ -396,9 +415,9 @@ class _PanelAgentesInmobiliariosState extends State<PanelAgentesInmobiliarios> {
                             ),
                             const SizedBox(width: 10),
                             _quickAction(
-                              icon: Icons.event_available_outlined,
-                              label: 'Agenda',
-                              onTap: () => _go(const AgendaScreen()),
+                              icon: Icons.chat_bubble_outline_rounded,
+                              label: 'Mensajes',
+                              onTap: _abrirMensajes,
                             ),
                             const SizedBox(width: 10),
                             _quickAction(
@@ -414,6 +433,14 @@ class _PanelAgentesInmobiliariosState extends State<PanelAgentesInmobiliarios> {
                           subtitle:
                               'Módulos obligatorios para todos los socios.',
                         ),
+                        _tile(
+                          icon: Icons.chat_bubble_outline_rounded,
+                          title: 'Mensajes con clientes',
+                          subtitle:
+                              'Conversa con clientes de casos aceptados o en proceso.',
+                          onTap: _abrirMensajes,
+                        ),
+                        _gap(),
                         _tile(
                           icon: Icons.verified_user_outlined,
                           title: 'Perfil profesional verificado',

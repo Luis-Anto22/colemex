@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../services/api_services/cliente_profesionales_api.dart';
+import '../../theme/legal_chrome_theme_controller.dart';
 import 'catalogo_inmuebles_screen.dart';
 import 'profesionales_mapa_fullscreen.dart';
 import 'solicitar_asistencia_vial_screen.dart';
@@ -34,8 +35,6 @@ class PanelServicios extends StatefulWidget {
 }
 
 class _PanelServiciosState extends State<PanelServicios> {
-  static const Color _bg = Color(0xFF050B14);
-  static const Color _card = Color(0xFF111B28);
   static const Color _gold = Color(0xFFD6A84F);
   static const Color _red = Color(0xFFB8322D);
 
@@ -85,6 +84,7 @@ class _PanelServiciosState extends State<PanelServicios> {
   @override
   void initState() {
     super.initState();
+    LegalChromeThemeController.init();
     _cargarEspecialidadesAbogado();
     _cargarSiHayServicio();
   }
@@ -109,6 +109,28 @@ class _PanelServiciosState extends State<PanelServicios> {
       _cargarSiHayServicio();
     }
   }
+
+  Color get _pageBackground =>
+      LegalChromeThemeController.modoOscuro.value ? const Color(0xFF07111F) : const Color(0xFFF6F8FC);
+
+  Color get _surface =>
+      LegalChromeThemeController.modoOscuro.value ? const Color(0xFF0F1B2B) : Colors.white;
+
+  Color get _surfaceSoft =>
+      LegalChromeThemeController.modoOscuro.value ? const Color(0xFF132237) : const Color(0xFFEEF2F7);
+
+  Color get _primaryText =>
+      LegalChromeThemeController.modoOscuro.value ? Colors.white : const Color(0xFF15243A);
+
+  Color get _secondaryText =>
+      LegalChromeThemeController.modoOscuro.value ? const Color(0xFFAAB5C4) : const Color(0xFF68768A);
+
+  Color get _lineColor => LegalChromeThemeController.modoOscuro.value
+      ? Colors.white.withValues(alpha: 0.075)
+      : const Color(0xFFDDE3EB);
+
+  Color get _goldVisual =>
+      LegalChromeThemeController.modoOscuro.value ? const Color(0xFFD8B15C) : const Color(0xFFC39538);
 
   String _normalizarServicio(String servicio) {
     return servicio
@@ -252,9 +274,9 @@ class _PanelServiciosState extends State<PanelServicios> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.07),
+        color: _surfaceSoft,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+        border: Border.all(color: _lineColor),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -265,7 +287,7 @@ class _PanelServiciosState extends State<PanelServicios> {
             texto,
             style: TextStyle(
               fontWeight: FontWeight.w700,
-              color: Colors.white.withValues(alpha: 0.82),
+              color: _primaryText,
               fontSize: 12,
             ),
           ),
@@ -363,10 +385,10 @@ class _PanelServiciosState extends State<PanelServicios> {
                       maxHeight: MediaQuery.of(context).size.height * 0.82,
                     ),
                     decoration: BoxDecoration(
-                      color: _card,
+                      color: _surface,
                       borderRadius: BorderRadius.circular(24),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.08),
+                        color: _lineColor,
                       ),
                     ),
                     child: Column(
@@ -377,17 +399,17 @@ class _PanelServiciosState extends State<PanelServicios> {
                           width: 46,
                           height: 5,
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.22),
+                            color: _secondaryText.withValues(alpha: 0.35),
                             borderRadius: BorderRadius.circular(999),
                           ),
                         ),
                         const SizedBox(height: 14),
-                        const Text(
+                        Text(
                           'Especialidad para abogados',
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w900,
-                            color: Colors.white,
+                            color: _primaryText,
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -395,7 +417,7 @@ class _PanelServiciosState extends State<PanelServicios> {
                           padding: const EdgeInsets.symmetric(horizontal: 14),
                           child: TextField(
                             controller: buscadorController,
-                            style: const TextStyle(color: Colors.white),
+                            style: TextStyle(color: _primaryText),
                             onChanged: (value) {
                               setSheetState(() {
                                 filtro = value;
@@ -404,11 +426,11 @@ class _PanelServiciosState extends State<PanelServicios> {
                             decoration: InputDecoration(
                               hintText: 'Buscar especialidad...',
                               hintStyle: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.45),
+                                color: _secondaryText,
                               ),
-                              prefixIcon: const Icon(
+                              prefixIcon: Icon(
                                 Icons.search_rounded,
-                                color: _gold,
+                                color: _goldVisual,
                               ),
                               suffixIcon: filtro.isEmpty
                                   ? null
@@ -419,22 +441,22 @@ class _PanelServiciosState extends State<PanelServicios> {
                                           filtro = '';
                                         });
                                       },
-                                      icon: const Icon(
+                                      icon: Icon(
                                         Icons.close_rounded,
-                                        color: Colors.white,
+                                        color: _primaryText,
                                       ),
                                     ),
                               filled: true,
-                              fillColor: const Color(0xFF0C1420),
+                              fillColor: _surfaceSoft,
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(15),
                                 borderSide: BorderSide(
-                                  color: Colors.white.withValues(alpha: 0.08),
+                                  color: _lineColor,
                                 ),
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(15),
-                                borderSide: const BorderSide(color: _gold),
+                                borderSide: BorderSide(color: _goldVisual),
                               ),
                             ),
                           ),
@@ -448,21 +470,21 @@ class _PanelServiciosState extends State<PanelServicios> {
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(14),
                                 ),
-                                title: const Text(
+                                title: Text(
                                   'Todas las especialidades',
                                   style: TextStyle(
-                                    color: Colors.white,
+                                    color: _primaryText,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
-                                leading: const Icon(
+                                leading: Icon(
                                   Icons.clear_all_rounded,
-                                  color: _gold,
+                                  color: _goldVisual,
                                 ),
                                 trailing: _especialidadAbogado.isEmpty
-                                    ? const Icon(
+                                    ? Icon(
                                         Icons.check_circle_rounded,
-                                        color: _gold,
+                                        color: _goldVisual,
                                       )
                                     : null,
                                 onTap: () => Navigator.of(context).pop(''),
@@ -476,8 +498,7 @@ class _PanelServiciosState extends State<PanelServicios> {
                                   child: Text(
                                     'No hay especialidades con ese nombre.',
                                     style: TextStyle(
-                                      color:
-                                          Colors.white.withValues(alpha: 0.58),
+                                      color: _secondaryText,
                                     ),
                                   ),
                                 )
@@ -489,16 +510,16 @@ class _PanelServiciosState extends State<PanelServicios> {
                                     ),
                                     title: Text(
                                       especialidad,
-                                      style: const TextStyle(
-                                        color: Colors.white,
+                                      style: TextStyle(
+                                        color: _primaryText,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
                                     trailing:
                                         _especialidadAbogado == especialidad
-                                            ? const Icon(
+                                            ? Icon(
                                                 Icons.check_circle_rounded,
-                                                color: _gold,
+                                                color: _goldVisual,
                                               )
                                             : null,
                                     onTap: () =>
@@ -779,7 +800,15 @@ class _PanelServiciosState extends State<PanelServicios> {
       barrierDismissible: !_enviandoSolicitud,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Enviar solicitud'),
+          backgroundColor: _surface,
+          surfaceTintColor: Colors.transparent,
+          title: Text(
+            'Enviar solicitud',
+            style: TextStyle(
+              color: _primaryText,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -787,13 +816,25 @@ class _PanelServiciosState extends State<PanelServicios> {
               children: [
                 Text(
                   'Se enviará una solicitud de caso a $nombre para que la acepte o rechace.',
+                  style: TextStyle(color: _secondaryText),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: tituloController,
-                  decoration: const InputDecoration(
+                  style: TextStyle(color: _primaryText),
+                  decoration: InputDecoration(
                     labelText: 'Título del caso',
-                    border: OutlineInputBorder(),
+                    labelStyle: TextStyle(color: _secondaryText),
+                    filled: true,
+                    fillColor: _surfaceSoft,
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: _lineColor),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: _goldVisual),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -801,9 +842,20 @@ class _PanelServiciosState extends State<PanelServicios> {
                   controller: descripcionController,
                   minLines: 3,
                   maxLines: 4,
-                  decoration: const InputDecoration(
+                  style: TextStyle(color: _primaryText),
+                  decoration: InputDecoration(
                     labelText: 'Descripción (opcional)',
-                    border: OutlineInputBorder(),
+                    labelStyle: TextStyle(color: _secondaryText),
+                    filled: true,
+                    fillColor: _surfaceSoft,
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: _lineColor),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: _goldVisual),
+                    ),
                   ),
                 ),
               ],
@@ -812,11 +864,21 @@ class _PanelServiciosState extends State<PanelServicios> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancelar'),
+              child: Text(
+                'Cancelar',
+                style: TextStyle(color: _secondaryText),
+              ),
             ),
             ElevatedButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Enviar'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _goldVisual,
+                foregroundColor: const Color(0xFF172033),
+              ),
+              child: const Text(
+                'Enviar',
+                style: TextStyle(fontWeight: FontWeight.w900),
+              ),
             ),
           ],
         );
@@ -941,9 +1003,9 @@ class _PanelServiciosState extends State<PanelServicios> {
             margin: const EdgeInsets.all(12),
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
             decoration: BoxDecoration(
-              color: _card,
+              color: _surface,
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+              border: Border.all(color: _lineColor),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -954,7 +1016,7 @@ class _PanelServiciosState extends State<PanelServicios> {
                     width: 44,
                     height: 5,
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.22),
+                      color: _secondaryText.withValues(alpha: 0.35),
                       borderRadius: BorderRadius.circular(999),
                     ),
                   ),
@@ -962,10 +1024,10 @@ class _PanelServiciosState extends State<PanelServicios> {
                 const SizedBox(height: 14),
                 Text(
                   nombre,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 21,
                     fontWeight: FontWeight.w900,
-                    color: Colors.white,
+                    color: _primaryText,
                   ),
                 ),
                 if (especialidad.isNotEmpty)
@@ -974,7 +1036,7 @@ class _PanelServiciosState extends State<PanelServicios> {
                     child: Text(
                       especialidad,
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.58),
+                        color: _secondaryText,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1005,7 +1067,7 @@ class _PanelServiciosState extends State<PanelServicios> {
                         ? null
                         : () => _mostrarDialogoSolicitud(profesional),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: _gold,
+                      backgroundColor: _goldVisual,
                       foregroundColor: const Color(0xFF111827),
                       minimumSize: const Size(double.infinity, 50),
                       shape: RoundedRectangleBorder(
@@ -1076,24 +1138,34 @@ class _PanelServiciosState extends State<PanelServicios> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF3A1114),
-        border: Border.all(color: const Color(0xFF7F1D1D)),
+        color: LegalChromeThemeController.modoOscuro.value
+            ? const Color(0xFF3A1114)
+            : const Color(0xFFFFF1F1),
+        border: Border.all(
+          color: LegalChromeThemeController.modoOscuro.value
+              ? const Color(0xFF7F1D1D)
+              : const Color(0xFFF2B8B5),
+        ),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
+          Icon(
             Icons.error_outline_rounded,
-            color: Color(0xFFFFA4A4),
+            color: LegalChromeThemeController.modoOscuro.value
+                ? const Color(0xFFFFA4A4)
+                : const Color(0xFFB3261E),
             size: 22,
           ),
           const SizedBox(width: 9),
           Expanded(
             child: Text(
               _mensaje,
-              style: const TextStyle(
-                color: Color(0xFFFFC6C6),
+              style: TextStyle(
+                color: LegalChromeThemeController.modoOscuro.value
+                    ? const Color(0xFFFFC6C6)
+                    : const Color(0xFF8C1D18),
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -1163,10 +1235,10 @@ class _PanelServiciosState extends State<PanelServicios> {
                 ),
                 padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
                 decoration: BoxDecoration(
-                  color: _card,
+                  color: _surface,
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.08),
+                    color: _lineColor,
                   ),
                   boxShadow: [
                     BoxShadow(
@@ -1184,16 +1256,16 @@ class _PanelServiciosState extends State<PanelServicios> {
                         width: 44,
                         height: 5,
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.22),
+                          color: _secondaryText.withValues(alpha: 0.35),
                           borderRadius: BorderRadius.circular(999),
                         ),
                       ),
                       const SizedBox(height: 14),
-                      const Text(
+                      Text(
                         '¿Qué abogados quieres buscar?',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: Colors.white,
+                          color: _primaryText,
                           fontSize: 18,
                           fontWeight: FontWeight.w900,
                         ),
@@ -1203,7 +1275,7 @@ class _PanelServiciosState extends State<PanelServicios> {
                         'Puedes ver todos los abogados cercanos o filtrar por especialidad.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.58),
+                          color: _secondaryText,
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           height: 1.25,
@@ -1214,7 +1286,10 @@ class _PanelServiciosState extends State<PanelServicios> {
                         icon: Icons.groups_rounded,
                         title: 'Todos los abogados',
                         subtitle: 'Abrir mapa con abogados disponibles',
-                        color: _gold,
+                        color: _goldVisual,
+                        foreground: _primaryText,
+                        secondary: _secondaryText,
+                        background: _surfaceSoft,
                         onTap: () {
                           Navigator.pop(context, _OpcionAbogado.todos);
                         },
@@ -1224,7 +1299,10 @@ class _PanelServiciosState extends State<PanelServicios> {
                         icon: Icons.balance_rounded,
                         title: 'Elegir especialidad',
                         subtitle: 'Penal, civil, familiar, laboral y más',
-                        color: _gold,
+                        color: _goldVisual,
+                        foreground: _primaryText,
+                        secondary: _secondaryText,
+                        background: _surfaceSoft,
                         onTap: () {
                           Navigator.pop(context, _OpcionAbogado.especialidad);
                         },
@@ -1286,7 +1364,7 @@ class _PanelServiciosState extends State<PanelServicios> {
           Text(
             'Servicios',
             style: TextStyle(
-              color: Colors.white,
+              color: _primaryText,
               fontSize: compact ? 29 : 33,
               fontWeight: FontWeight.w900,
             ),
@@ -1295,7 +1373,7 @@ class _PanelServiciosState extends State<PanelServicios> {
           Text(
             'Elige un servicio y encuentra profesionales verificados cerca de ti.',
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.58),
+              color: _secondaryText,
               fontSize: compact ? 13.5 : 15,
               height: 1.35,
               fontWeight: FontWeight.w600,
@@ -1452,7 +1530,10 @@ class _PanelServiciosState extends State<PanelServicios> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _SectionHeader(title: 'Selecciona un servicio'),
+          _SectionHeader(
+            title: 'Selecciona un servicio',
+            color: _primaryText,
+          ),
           const SizedBox(height: 14),
           GridView.builder(
             itemCount: widget.serviciosDisponibles.length,
@@ -1476,19 +1557,19 @@ class _PanelServiciosState extends State<PanelServicios> {
                   duration: const Duration(milliseconds: 180),
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                   decoration: BoxDecoration(
-                    color: selected ? color.withValues(alpha: 0.13) : _card,
+                    color: selected ? color.withValues(alpha: 0.13) : _surface,
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(
                       color: selected
                           ? color.withValues(alpha: 0.72)
-                          : Colors.white.withValues(alpha: 0.055),
+                          : _lineColor,
                       width: selected ? 1.4 : 1,
                     ),
                     boxShadow: [
                       BoxShadow(
                         color: selected
                             ? color.withValues(alpha: 0.13)
-                            : Colors.black.withValues(alpha: 0.15),
+                            : Colors.black.withValues(alpha: LegalChromeThemeController.modoOscuro.value ? 0.15 : 0.06),
                         blurRadius: selected ? 16 : 10,
                         offset: const Offset(0, 6),
                       ),
@@ -1522,7 +1603,7 @@ class _PanelServiciosState extends State<PanelServicios> {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.90),
+                                color: _primaryText,
                                 fontSize: compact ? 11.2 : 13,
                                 height: 1.10,
                                 fontWeight: FontWeight.w900,
@@ -1547,8 +1628,11 @@ class _PanelServiciosState extends State<PanelServicios> {
     final screen = MediaQuery.of(context).size;
     final isSmallPhone = screen.width < 380 || screen.height < 700;
 
-    return Container(
-      color: _bg,
+    return ValueListenableBuilder<bool>(
+      valueListenable: LegalChromeThemeController.modoOscuro,
+      builder: (context, _, __) {
+        return Container(
+      color: _pageBackground,
       child: Stack(
         children: [
           Positioned(
@@ -1561,11 +1645,17 @@ class _PanelServiciosState extends State<PanelServicios> {
                 gradient: RadialGradient(
                   center: Alignment.topCenter,
                   radius: 0.9,
-                  colors: [
-                    const Color(0xFF233653).withValues(alpha: 0.86),
-                    const Color(0xFF0B1420).withValues(alpha: 0.74),
-                    _bg.withValues(alpha: 0),
-                  ],
+                  colors: LegalChromeThemeController.modoOscuro.value
+                      ? [
+                          const Color(0xFF233653).withValues(alpha: 0.86),
+                          const Color(0xFF0B1420).withValues(alpha: 0.74),
+                          _pageBackground.withValues(alpha: 0),
+                        ]
+                      : [
+                          const Color(0xFFDCE7F4).withValues(alpha: 0.92),
+                          const Color(0xFFEAF0F7).withValues(alpha: 0.72),
+                          _pageBackground.withValues(alpha: 0),
+                        ],
                 ),
               ),
             ),
@@ -1576,7 +1666,7 @@ class _PanelServiciosState extends State<PanelServicios> {
             right: 0,
             height: 170,
             child: Opacity(
-              opacity: 0.15,
+              opacity: LegalChromeThemeController.modoOscuro.value ? 0.15 : 0.08,
               child: Image.asset(
                 'assets/iconos/mazo-libro.png',
                 fit: BoxFit.cover,
@@ -1587,8 +1677,8 @@ class _PanelServiciosState extends State<PanelServicios> {
           ),
           SafeArea(
             child: RefreshIndicator(
-              color: _gold,
-              backgroundColor: _card,
+              color: _goldVisual,
+              backgroundColor: _surface,
               onRefresh: _cargarSiHayServicio,
               child: ListView(
                 padding: const EdgeInsets.only(bottom: 122),
@@ -1597,12 +1687,12 @@ class _PanelServiciosState extends State<PanelServicios> {
                   _buildHeroCard(isSmallPhone),
                   _buildServiciosGrid(isSmallPhone),
                   if (_cargando)
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(22, 18, 22, 0),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(22, 18, 22, 0),
                       child: LinearProgressIndicator(
                         minHeight: 3,
-                        color: _gold,
-                        backgroundColor: Color(0xFF243247),
+                        color: _goldVisual,
+                        backgroundColor: _surfaceSoft,
                       ),
                     ),
                   if (_mensaje.isNotEmpty)
@@ -1616,6 +1706,8 @@ class _PanelServiciosState extends State<PanelServicios> {
           ),
         ],
       ),
+        );
+      },
     );
   }
 }
@@ -1625,6 +1717,9 @@ class _OpcionAbogadoTile extends StatelessWidget {
   final String title;
   final String subtitle;
   final Color color;
+  final Color foreground;
+  final Color secondary;
+  final Color background;
   final VoidCallback onTap;
 
   const _OpcionAbogadoTile({
@@ -1632,13 +1727,16 @@ class _OpcionAbogadoTile extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.color,
+    required this.foreground,
+    required this.secondary,
+    required this.background,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white.withValues(alpha: 0.06),
+      color: background,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
@@ -1662,8 +1760,8 @@ class _OpcionAbogadoTile extends StatelessWidget {
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: foreground,
                         fontSize: 15.5,
                         fontWeight: FontWeight.w900,
                       ),
@@ -1674,7 +1772,7 @@ class _OpcionAbogadoTile extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.52),
+                        color: secondary,
                         fontSize: 12.5,
                         height: 1.15,
                         fontWeight: FontWeight.w600,
@@ -1686,7 +1784,7 @@ class _OpcionAbogadoTile extends StatelessWidget {
               const SizedBox(width: 8),
               Icon(
                 Icons.chevron_right_rounded,
-                color: Colors.white.withValues(alpha: 0.55),
+                color: secondary,
                 size: 24,
               ),
             ],
@@ -1699,17 +1797,19 @@ class _OpcionAbogadoTile extends StatelessWidget {
 
 class _SectionHeader extends StatelessWidget {
   final String title;
+  final Color color;
 
   const _SectionHeader({
     required this.title,
+    required this.color,
   });
 
   @override
   Widget build(BuildContext context) {
     return Text(
       title,
-      style: const TextStyle(
-        color: Colors.white,
+      style: TextStyle(
+        color: color,
         fontSize: 20,
         fontWeight: FontWeight.w900,
       ),

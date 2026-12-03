@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../services/api_services/cliente_profesionales_api.dart';
+import '../../theme/legal_chrome_theme_controller.dart';
 
 class PanelSOS extends StatefulWidget {
   const PanelSOS({super.key});
@@ -13,9 +14,6 @@ class PanelSOS extends StatefulWidget {
 }
 
 class _PanelSOSState extends State<PanelSOS> {
-  static const Color _bg = Color(0xFF050B14);
-  static const Color _card = Color(0xFF111B28);
-  static const Color _card2 = Color(0xFF162232);
   static const Color _gold = Color(0xFFD6A84F);
   static const Color _red = Color(0xFFB8322D);
   static const Color _orange = Color(0xFFF59E0B);
@@ -28,6 +26,37 @@ class _PanelSOSState extends State<PanelSOS> {
   bool _buscando = false;
   bool _enviandoSolicitud = false;
   String _mensaje = '';
+
+  @override
+  void initState() {
+    super.initState();
+    LegalChromeThemeController.init();
+  }
+
+  bool get _modoOscuro =>
+      LegalChromeThemeController.modoOscuro.value;
+
+  Color get _pageBackground =>
+      _modoOscuro ? const Color(0xFF07111F) : const Color(0xFFF6F8FC);
+
+  Color get _surface =>
+      _modoOscuro ? const Color(0xFF0F1B2B) : Colors.white;
+
+  Color get _surfaceSoft =>
+      _modoOscuro ? const Color(0xFF132237) : const Color(0xFFEEF2F7);
+
+  Color get _primaryText =>
+      _modoOscuro ? Colors.white : const Color(0xFF15243A);
+
+  Color get _secondaryText =>
+      _modoOscuro ? const Color(0xFFAAB5C4) : const Color(0xFF68768A);
+
+  Color get _lineColor => _modoOscuro
+      ? Colors.white.withValues(alpha: 0.075)
+      : const Color(0xFFDDE3EB);
+
+  Color get _goldVisual =>
+      _modoOscuro ? const Color(0xFFD8B15C) : const Color(0xFFC39538);
 
   Future<LatLng?> _obtenerUbicacion() async {
     final servicioActivo = await Geolocator.isLocationServiceEnabled();
@@ -261,10 +290,10 @@ class _PanelSOSState extends State<PanelSOS> {
             margin: const EdgeInsets.all(12),
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
             decoration: BoxDecoration(
-              color: _card,
+              color: _surface,
               borderRadius: BorderRadius.circular(26),
               border: Border.all(
-                color: Colors.white.withValues(alpha: 0.08),
+                color: _lineColor,
               ),
               boxShadow: [
                 BoxShadow(
@@ -284,7 +313,7 @@ class _PanelSOSState extends State<PanelSOS> {
                       width: 46,
                       height: 5,
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.22),
+                        color: _secondaryText.withValues(alpha: 0.35),
                         borderRadius: BorderRadius.circular(999),
                       ),
                     ),
@@ -319,8 +348,8 @@ class _PanelSOSState extends State<PanelSOS> {
                               nombre,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: _primaryText,
                                 fontSize: 20,
                                 fontWeight: FontWeight.w900,
                                 height: 1.1,
@@ -336,7 +365,7 @@ class _PanelSOSState extends State<PanelSOS> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.55),
+                                color: _secondaryText,
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -374,10 +403,10 @@ class _PanelSOSState extends State<PanelSOS> {
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.055),
+                      color: _surfaceSoft,
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.06),
+                        color: _lineColor,
                       ),
                     ),
                     child: Row(
@@ -385,7 +414,7 @@ class _PanelSOSState extends State<PanelSOS> {
                       children: [
                         Icon(
                           Icons.info_outline_rounded,
-                          color: Colors.white.withValues(alpha: 0.74),
+                          color: _primaryText.withValues(alpha: 0.74),
                           size: 21,
                         ),
                         const SizedBox(width: 10),
@@ -393,7 +422,7 @@ class _PanelSOSState extends State<PanelSOS> {
                           child: Text(
                             'Se enviará una solicitud urgente al profesional para que la acepte o rechace.',
                             style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.58),
+                              color: _secondaryText,
                               height: 1.35,
                               fontWeight: FontWeight.w600,
                               fontSize: 13,
@@ -416,11 +445,9 @@ class _PanelSOSState extends State<PanelSOS> {
                               ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: tipo == 'penal' ? _red : _orange,
-                        disabledBackgroundColor:
-                            Colors.white.withValues(alpha: 0.12),
+                        disabledBackgroundColor: _surfaceSoft,
                         foregroundColor: Colors.white,
-                        disabledForegroundColor:
-                            Colors.white.withValues(alpha: 0.35),
+                        disabledForegroundColor: _secondaryText,
                         minimumSize: const Size(double.infinity, 52),
                         elevation: 0,
                         shape: RoundedRectangleBorder(
@@ -572,10 +599,10 @@ class _PanelSOSState extends State<PanelSOS> {
           child: Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: _card,
+              color: _surface,
               borderRadius: BorderRadius.circular(24),
               border: Border.all(
-                color: Colors.white.withValues(alpha: 0.08),
+                color: _lineColor,
               ),
               boxShadow: [
                 BoxShadow(
@@ -606,11 +633,11 @@ class _PanelSOSState extends State<PanelSOS> {
                         ),
                       ),
                       const SizedBox(width: 11),
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'Enviar solicitud SOS',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: _primaryText,
                             fontSize: 18,
                             fontWeight: FontWeight.w900,
                           ),
@@ -622,26 +649,36 @@ class _PanelSOSState extends State<PanelSOS> {
                   Text(
                     'Se enviará una solicitud de caso a $nombre para que la acepte o rechace.',
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.62),
+                      color: _secondaryText,
                       height: 1.35,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 14),
-                  _DarkTextField(
+                  _ThemedTextField(
                     controller: tituloController,
                     label: 'Título del caso',
                     icon: Icons.title_rounded,
                     minLines: 1,
                     maxLines: 1,
+                    primaryText: _primaryText,
+                    secondaryText: _secondaryText,
+                    surfaceSoft: _surfaceSoft,
+                    borderColor: _lineColor,
+                    gold: _goldVisual,
                   ),
                   const SizedBox(height: 12),
-                  _DarkTextField(
+                  _ThemedTextField(
                     controller: descripcionController,
                     label: 'Descripción',
                     icon: Icons.notes_rounded,
                     minLines: 3,
                     maxLines: 4,
+                    primaryText: _primaryText,
+                    secondaryText: _secondaryText,
+                    surfaceSoft: _surfaceSoft,
+                    borderColor: _lineColor,
+                    gold: _goldVisual,
                   ),
                   const SizedBox(height: 16),
                   Row(
@@ -651,8 +688,7 @@ class _PanelSOSState extends State<PanelSOS> {
                           onPressed: () =>
                               Navigator.of(dialogContext).pop(false),
                           style: TextButton.styleFrom(
-                            foregroundColor:
-                                Colors.white.withValues(alpha: 0.7),
+                            foregroundColor: _secondaryText,
                             minimumSize: const Size(double.infinity, 48),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(15),
@@ -741,11 +777,17 @@ class _PanelSOSState extends State<PanelSOS> {
           gradient: RadialGradient(
             center: Alignment.topCenter,
             radius: 0.9,
-            colors: [
-              const Color(0xFF51202A).withValues(alpha: 0.92),
-              const Color(0xFF161322).withValues(alpha: 0.78),
-              _bg.withValues(alpha: 0),
-            ],
+            colors: _modoOscuro
+                ? [
+                    const Color(0xFF51202A).withValues(alpha: 0.72),
+                    const Color(0xFF161322).withValues(alpha: 0.52),
+                    _pageBackground.withValues(alpha: 0),
+                  ]
+                : [
+                    const Color(0xFFFFE4E6).withValues(alpha: 0.92),
+                    const Color(0xFFF5E8EB).withValues(alpha: 0.68),
+                    _pageBackground.withValues(alpha: 0),
+                  ],
           ),
         ),
       ),
@@ -756,14 +798,14 @@ class _PanelSOSState extends State<PanelSOS> {
     return Container(
       padding: EdgeInsets.all(compact ? 16 : 18),
       decoration: BoxDecoration(
-        color: _card,
+        color: _surface,
         borderRadius: BorderRadius.circular(26),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.07),
+          color: _lineColor,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.28),
+            color: Colors.black.withValues(alpha: _modoOscuro ? 0.22 : 0.08),
             blurRadius: 22,
             offset: const Offset(0, 12),
           ),
@@ -806,20 +848,21 @@ class _PanelSOSState extends State<PanelSOS> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Centro SOS',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: _primaryText,
                         fontSize: 25,
                         fontWeight: FontWeight.w900,
                         height: 1.05,
+                        letterSpacing: -0.35,
                       ),
                     ),
                     const SizedBox(height: 7),
                     Text(
                       'Atención urgente con profesionales cercanos.',
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.58),
+                        color: _secondaryText,
                         fontSize: compact ? 12.5 : 13.5,
                         fontWeight: FontWeight.w600,
                         height: 1.25,
@@ -840,10 +883,10 @@ class _PanelSOSState extends State<PanelSOS> {
       return Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: _card2.withValues(alpha: 0.85),
+          color: _surfaceSoft,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: Colors.white.withValues(alpha: 0.055),
+            color: _lineColor,
           ),
         ),
         child: Row(
@@ -866,7 +909,7 @@ class _PanelSOSState extends State<PanelSOS> {
               child: Text(
                 'Presiona una emergencia. Buscaremos al profesional más cercano disponible.',
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.60),
+                  color: _secondaryText,
                   fontWeight: FontWeight.w600,
                   height: 1.3,
                   fontSize: 13,
@@ -903,7 +946,7 @@ class _PanelSOSState extends State<PanelSOS> {
               child: Text(
                 'Buscando profesionales cercanos...',
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.78),
+                  color: _primaryText,
                   fontWeight: FontWeight.w800,
                   fontSize: 13.5,
                 ),
@@ -917,26 +960,34 @@ class _PanelSOSState extends State<PanelSOS> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFF3A1114),
+        color: _modoOscuro
+            ? const Color(0xFF3A1114)
+            : const Color(0xFFFFF1F1),
         border: Border.all(
-          color: const Color(0xFF7F1D1D),
+          color: _modoOscuro
+              ? const Color(0xFF7F1D1D)
+              : const Color(0xFFF2B8B5),
         ),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
+          Icon(
             Icons.error_outline_rounded,
-            color: Color(0xFFFFA4A4),
+            color: _modoOscuro
+                ? const Color(0xFFFFA4A4)
+                : const Color(0xFFB3261E),
             size: 24,
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               _mensaje,
-              style: const TextStyle(
-                color: Color(0xFFFFC6C6),
+              style: TextStyle(
+                color: _modoOscuro
+                    ? const Color(0xFFFFC6C6)
+                    : const Color(0xFF8C1D18),
                 fontWeight: FontWeight.w700,
                 height: 1.3,
               ),
@@ -1110,13 +1161,16 @@ class _PanelSOSState extends State<PanelSOS> {
 
   @override
   Widget build(BuildContext context) {
-    final media = MediaQuery.of(context);
-    final compact = media.size.width < 380;
-    final smallHeight = media.size.height < 720;
-    final buttonHeight = smallHeight ? 178.0 : 210.0;
+    return ValueListenableBuilder<bool>(
+      valueListenable: LegalChromeThemeController.modoOscuro,
+      builder: (context, _, __) {
+        final media = MediaQuery.of(context);
+        final compact = media.size.width < 380;
+        final smallHeight = media.size.height < 720;
+        final buttonHeight = smallHeight ? 178.0 : 210.0;
 
-    return Container(
-      color: _bg,
+        return Container(
+      color: _pageBackground,
       child: Stack(
         children: [
           _buildGlow(),
@@ -1158,6 +1212,8 @@ class _PanelSOSState extends State<PanelSOS> {
           ),
         ],
       ),
+        );
+      },
     );
   }
 }
@@ -1207,22 +1263,30 @@ class _InfoBadge extends StatelessWidget {
   }
 }
 
-class _DarkTextField extends StatelessWidget {
+class _ThemedTextField extends StatelessWidget {
   final TextEditingController controller;
   final String label;
   final IconData icon;
   final int minLines;
   final int maxLines;
+  final Color primaryText;
+  final Color secondaryText;
+  final Color surfaceSoft;
+  final Color borderColor;
+  final Color gold;
 
-  const _DarkTextField({
+  const _ThemedTextField({
     required this.controller,
     required this.label,
     required this.icon,
     required this.minLines,
     required this.maxLines,
+    required this.primaryText,
+    required this.secondaryText,
+    required this.surfaceSoft,
+    required this.borderColor,
+    required this.gold,
   });
-
-  static const Color _gold = Color(0xFFD6A84F);
 
   @override
   Widget build(BuildContext context) {
@@ -1230,32 +1294,32 @@ class _DarkTextField extends StatelessWidget {
       controller: controller,
       minLines: minLines,
       maxLines: maxLines,
-      style: const TextStyle(
-        color: Colors.white,
+      style: TextStyle(
+        color: primaryText,
         fontWeight: FontWeight.w700,
       ),
       decoration: InputDecoration(
         labelText: label,
         labelStyle: TextStyle(
-          color: Colors.white.withValues(alpha: 0.58),
+          color: secondaryText,
           fontWeight: FontWeight.w700,
         ),
         prefixIcon: Icon(
           icon,
-          color: _gold,
+          color: gold,
         ),
         filled: true,
-        fillColor: const Color(0xFF0C1420),
+        fillColor: surfaceSoft,
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide(
-            color: Colors.white.withValues(alpha: 0.08),
+            color: borderColor,
           ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(
-            color: _gold,
+          borderSide: BorderSide(
+            color: gold,
             width: 1.2,
           ),
         ),

@@ -9,6 +9,7 @@ import 'package:advocatus/screens/common/ingresos/ingresos_screen.dart';
 import 'package:advocatus/screens/common/notificaciones/notificaciones_screen.dart';
 import 'package:advocatus/screens/common/soporte/soporte_screen.dart';
 import 'package:advocatus/screens/common/perfil/perfil_verificado_screen.dart';
+import 'package:advocatus/screens/common/mensajes/mensajes_screen.dart';
 import 'package:advocatus/widgets/notification_badge_icon.dart';
 
 // UBICACIÓN
@@ -43,6 +44,24 @@ class _PanelAjustadorScreenState extends State<PanelAjustadorScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => page),
+    );
+  }
+
+  void _abrirMensajes() {
+    if (widget.ajustadorId <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo identificar al profesional.'),
+        ),
+      );
+      return;
+    }
+
+    _go(
+      MensajesScreen(
+        usuarioTipo: 'profesional',
+        usuarioId: widget.ajustadorId,
+      ),
     );
   }
 
@@ -426,9 +445,9 @@ class _PanelAjustadorScreenState extends State<PanelAjustadorScreen> {
                             ),
                             const SizedBox(width: 10),
                             _quickAction(
-                              icon: Icons.event_available_outlined,
-                              label: 'Agenda',
-                              onTap: () => _go(const AgendaScreen()),
+                              icon: Icons.chat_bubble_outline_rounded,
+                              label: 'Mensajes',
+                              onTap: _abrirMensajes,
                             ),
                           ],
                         ),
@@ -438,6 +457,14 @@ class _PanelAjustadorScreenState extends State<PanelAjustadorScreen> {
                           subtitle:
                               'Módulos generales disponibles para todos los portales.',
                         ),
+                        _tile(
+                          icon: Icons.chat_bubble_outline_rounded,
+                          title: 'Mensajes con clientes',
+                          subtitle:
+                              'Conversa con clientes de casos aceptados o en proceso.',
+                          onTap: _abrirMensajes,
+                        ),
+                        _gap(),
                         _tile(
                           icon: Icons.verified_user_outlined,
                           title: 'Perfil profesional',

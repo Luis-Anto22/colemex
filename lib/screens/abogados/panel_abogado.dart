@@ -16,6 +16,7 @@ import 'package:advocatus/screens/common/notificaciones/notificaciones_screen.da
 import 'package:advocatus/screens/common/configuracion/configuracion_screen.dart';
 import 'package:advocatus/screens/common/soporte/soporte_screen.dart';
 import 'package:advocatus/screens/common/perfil/perfil_verificado_screen.dart';
+import 'package:advocatus/screens/common/mensajes/mensajes_screen.dart';
 
 class PanelAbogadoScreen extends StatefulWidget {
   final int? abogadoId;
@@ -48,6 +49,46 @@ class _PanelAbogadoScreenState extends State<PanelAbogadoScreen> {
     setState(() {
       nombreLic = nombreGuardado.isNotEmpty ? nombreGuardado : 'Licenciado';
     });
+  }
+
+  Future<int> _obtenerProfesionalId() async {
+    if (widget.abogadoId != null && widget.abogadoId! > 0) {
+      return widget.abogadoId!;
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+
+    return prefs.getInt('profesional_id') ??
+        prefs.getInt('profesionalId') ??
+        prefs.getInt('abogado_id') ??
+        prefs.getInt('abogadoId') ??
+        prefs.getInt('id') ??
+        0;
+  }
+
+  Future<void> _abrirMensajes() async {
+    final profesionalId = await _obtenerProfesionalId();
+
+    if (!mounted) return;
+
+    if (profesionalId <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo identificar al profesional.'),
+        ),
+      );
+      return;
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MensajesScreen(
+          usuarioTipo: 'profesional',
+          usuarioId: profesionalId,
+        ),
+      ),
+    );
   }
 
   String _saludoPorHora() {
@@ -405,6 +446,7 @@ class _PanelAbogadoScreenState extends State<PanelAbogadoScreen> {
                               ],
                             ),
                           ),
+
                           _sectionHeader(
                             'Estado profesional',
                             subtitle:
@@ -421,6 +463,7 @@ class _PanelAbogadoScreenState extends State<PanelAbogadoScreen> {
                               ],
                             ),
                           ),
+
                           _sectionHeader('Acciones rápidas'),
                           Row(
                             children: [
@@ -445,17 +488,26 @@ class _PanelAbogadoScreenState extends State<PanelAbogadoScreen> {
                               ),
                               const SizedBox(width: 10),
                               _quickAction(
-                                icon: Icons.event_available_outlined,
-                                label: 'Agenda',
-                                onTap: () => _go(const AgendaScreen()),
+                                icon: Icons.chat_bubble_outline_rounded,
+                                label: 'Mensajes',
+                                onTap: _abrirMensajes,
                               ),
                             ],
                           ),
+
                           _sectionHeader(
                             'Base común',
                             subtitle:
                                 'Módulos obligatorios para todos los socios.',
                           ),
+                          _tile(
+                            icon: Icons.chat_bubble_outline_rounded,
+                            title: 'Mensajes con clientes',
+                            subtitle:
+                                'Conversa con clientes de casos aceptados o en proceso.',
+                            onTap: _abrirMensajes,
+                          ),
+                          const SizedBox(height: 10),
                           _tile(
                             icon: Icons.verified_user_outlined,
                             title: 'Perfil profesional verificado',
@@ -524,10 +576,10 @@ class _PanelAbogadoScreenState extends State<PanelAbogadoScreen> {
                           _tile(
                             icon: Icons.support_agent_outlined,
                             title: 'Soporte técnico',
-                            subtitle:
-                                'Ayuda y contacto con soporte.',
+                            subtitle: 'Ayuda y contacto con soporte.',
                             onTap: () => _go(const SoporteScreen()),
                           ),
+
                           _sectionHeader(
                             'Módulos del abogado',
                             subtitle:
