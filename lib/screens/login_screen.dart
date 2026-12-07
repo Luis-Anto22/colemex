@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'registro_usuario_screen.dart';
 import 'registro_socio_screen.dart';
+import 'package:advocatus/screens/cliente_panels/proteccion_appbogator_screen.dart';
 
 // PUSH NOTIFICATIONS
 import 'package:advocatus/services/push/push_notifications_service.dart';
@@ -411,15 +412,9 @@ class _LoginScreenState extends State<LoginScreen>
         return;
       }
 
-<<<<<<< HEAD
-      final usuario = tipoLogin == 'cliente'
-        ? decoded['cliente']
-        : decoded['usuario'];
-=======
       final token = _extraerToken(decoded: data!, usuario: usuario)
           .replaceFirst(RegExp(r'^Bearer\s+', caseSensitive: false), '')
           .trim();
->>>>>>> 4cf5bdeb (Actualizacion 03-12-26)
 
       // El login profesional con Sanctum sí debe entregar token.
       // El backend de clientes puede utilizar una sesión sin Sanctum.
@@ -429,14 +424,9 @@ class _LoginScreenState extends State<LoginScreen>
         return;
       }
 
-<<<<<<< HEAD
-      
-
-=======
       // Compatibilidad: el resto de la app sigue leyendo estos campos.
       // Migrar `token` a almacenamiento seguro requiere actualizar también
       // SavedAccountsService y todos los ApiService que consumen SharedPreferences.
->>>>>>> 4cf5bdeb (Actualizacion 03-12-26)
       final prefs = await SharedPreferences.getInstance();
       if (token.isEmpty) {
         await prefs.remove('token'); // Evita reutilizar un token anterior.
@@ -486,7 +476,7 @@ class _LoginScreenState extends State<LoginScreen>
       } catch (_) {}
 
       if (!mounted) return;
-      _redirigirSegunPerfil(perfil, id);
+      _redirigirSegunPerfil(perfil, id, correoBd);
     } on TimeoutException {
       if (mounted) {
         setState(() {
@@ -515,132 +505,6 @@ class _LoginScreenState extends State<LoginScreen>
     }
   }
 
-<<<<<<< HEAD
-  void _redirigirSegunPerfil(String perfil, int id, String correoBd) {
-    switch (perfil) {
-      case 'admin':
-      case 'administrador':
-        Navigator.pushReplacementNamed(context, '/panel-admin-home');
-        break;
-
-      case 'contador':
-      case 'contadores':
-        if (correoBd.trim().toLowerCase() == 'admin@colemex.com') {
-          Navigator.pushReplacementNamed(context, '/panel-admin-home');
-        } else {
-          Navigator.pushReplacementNamed(
-            context,
-            '/panel-contador',
-            arguments: id,
-          );
-        }
-        break;
-
-      case 'cliente':
-      case 'clientes':
-        Navigator.pushReplacementNamed(
-          context,
-          '/panel-cliente',
-          arguments: id,
-        );
-        break;
-
-      case 'abogado':
-      case 'abogados':
-        Navigator.pushReplacementNamed(
-          context,
-          '/panel-abogado',
-          arguments: id,
-        );
-        break;
-
-      case 'psicologo':
-      case 'psicologos':
-        Navigator.pushReplacementNamed(
-          context,
-          '/panel-psicologos',
-          arguments: id,
-        );
-        break;
-
-      case 'investigador':
-      case 'investigadores':
-        Navigator.pushReplacementNamed(
-          context,
-          '/panel-investigador',
-          arguments: id,
-        );
-        break;
-
-      case 'valuador':
-      case 'valuadores':
-        Navigator.pushReplacementNamed(
-          context,
-          '/panel-valuador',
-          arguments: id,
-        );
-        break;
-
-      case 'agente_inmobiliario':
-      case 'agentes_inmobiliarios':
-        Navigator.pushReplacementNamed(
-          context,
-          '/panel-inmuebles',
-          arguments: id,
-        );
-        break;
-
-      case 'auditor':
-      case 'auditores':
-        Navigator.pushReplacementNamed(
-          context,
-          '/panel-auditor',
-          arguments: id,
-        );
-        break;
-
-      case 'perito_en_criminalistica':
-      case 'perito_criminalistica':
-      case 'peritos_en_criminalistica':
-      case 'peritos':
-        Navigator.pushReplacementNamed(
-          context,
-          '/panel-perito',
-          arguments: id,
-        );
-        break;
-
-      case 'ajustador':
-      case 'ajustadores':
-        Navigator.pushReplacementNamed(
-          context,
-          '/panel-ajustador',
-          arguments: id,
-        );
-        break;
-
-      case 'agente_crediticio':
-      case 'agentes_crediticios':
-        Navigator.pushReplacementNamed(
-          context,
-          '/panel-agente',
-          arguments: id,
-        );
-        break;
-
-      case 'asistencia_vial':
-        Navigator.pushReplacementNamed(
-          context,
-          '/panel-asistencia-vial',
-          arguments: id,
-        );
-        break;
-
-      default:
-        setState(() {
-          mensajeError = 'Perfil no reconocido: $perfil';
-        });
-=======
   Future<void> _redirigirClienteConProteccion(int id) async {
     final prefs = await SharedPreferences.getInstance();
 
@@ -672,13 +536,17 @@ class _LoginScreenState extends State<LoginScreen>
     );
   }
 
-  void _redirigirSegunPerfil(String perfil, int id) {
+  void _redirigirSegunPerfil(String perfil, int id, String correoBd) {
     if (!mounted) return;
     if (perfil == 'cliente' || perfil == 'clientes') {
       _redirigirClienteConProteccion(id);
       return;
     }
-    final ruta = _rutaPanelParaPerfil(perfil);
+    // Compatibilidad con la ruta especial de la rama local.
+    // El backend debe autorizar las operaciones administrativas.
+    final esContadorAdmin = (perfil == 'contador' || perfil == 'contadores') &&
+        correoBd.trim().toLowerCase() == 'admin@colemex.com';
+    final ruta = esContadorAdmin ? '/panel-admin-home' : _rutaPanelParaPerfil(perfil);
     if (ruta == null) {
       setState(() => mensajeError = 'No existe un panel para el perfil $perfil.');
       return;
@@ -687,7 +555,6 @@ class _LoginScreenState extends State<LoginScreen>
       Navigator.pushReplacementNamed(context, ruta);
     } else {
       Navigator.pushReplacementNamed(context, ruta, arguments: id);
->>>>>>> 4cf5bdeb (Actualizacion 03-12-26)
     }
   }
 
@@ -1053,112 +920,6 @@ class _LoginScreenState extends State<LoginScreen>
           ),
         ],
       ),
-<<<<<<< HEAD
-      child: Form(
-        key: _formKey,
-        child: Column(
-          children: [
-            Text(
-              'INICIAR SESIÓN',
-              style: TextStyle(
-                fontSize: isSmall ? 21 : 24,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 1.2,
-                color: Colors.white,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Elige tu tipo de acceso',
-              style: TextStyle(
-                color: Colors.white.withOpacity(.68),
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const SizedBox(height: 18),
-            Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(.08),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: Colors.white.withOpacity(.12),
-                ),
-              ),
-              child: Row(
-                children: [
-                  _tipoLoginButton(
-                    label: 'CLIENTE',
-                    icon: Icons.person_outline_rounded,
-                    selected: tipoLogin == 'cliente',
-                    onTap: cargando
-                        ? null
-                        : () {
-                            setState(() {
-                              tipoLogin = 'cliente';
-                              mensajeError = '';
-                            });
-                          },
-                  ),
-                  const SizedBox(width: 6),
-                  _tipoLoginButton(
-                    label: 'PROFESIONAL',
-                    icon: Icons.badge_outlined,
-                    selected: tipoLogin == 'profesional',
-                    onTap: cargando
-                        ? null
-                        : () {
-                            setState(() {
-                              tipoLogin = 'profesional';
-                              mensajeError = '';
-                            });
-                          },
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-            TextFormField(
-              controller: correoController,
-              keyboardType: TextInputType.emailAddress,
-              style: const TextStyle(color: Colors.white),
-              decoration: _inputDecoration(
-                'Correo electrónico',
-                icon: Icons.email_outlined,
-              ),
-              validator: (value) {
-                final text = value?.trim() ?? '';
-
-                if (text.isEmpty) {
-                  return 'Ingresa tu correo';
-                }
-
-                if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(text)) {
-                  return 'Correo inválido';
-                }
-
-                return null;
-              },
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: claveController,
-              obscureText: ocultarPassword,
-              style: const TextStyle(color: Colors.white),
-              decoration: _inputDecoration(
-                'Contraseña',
-                icon: Icons.lock_outline_rounded,
-              ).copyWith(
-                suffixIcon: IconButton(
-                  icon: Icon(
-                    ocultarPassword
-                        ? Icons.visibility
-                        : Icons.visibility_off,
-                    color: Colors.white70,
-                  ),
-                  onPressed: () {
-=======
       child: Row(
         children: [
           _tipoLoginButton(
@@ -1168,134 +929,11 @@ class _LoginScreenState extends State<LoginScreen>
             onTap: cargando
                 ? null
                 : () {
->>>>>>> 4cf5bdeb (Actualizacion 03-12-26)
                     setState(() {
                       tipoLogin = 'cliente';
                       mensajeError = '';
                     });
                   },
-<<<<<<< HEAD
-                ),
-              ),
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Ingresa tu contraseña';
-                }
-
-                if (value.length < 6) {
-                  return 'Mínimo 6 caracteres';
-                }
-
-                return null;
-              },
-            ),
-            const SizedBox(height: 16),
-            if (mensajeError.isNotEmpty)
-              Container(
-                width: double.infinity,
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.redAccent.withOpacity(.12),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: Colors.redAccent.withOpacity(.35),
-                  ),
-                ),
-                child: Text(
-                  mensajeError,
-                  style: const TextStyle(
-                    color: Colors.redAccent,
-                    fontWeight: FontWeight.w700,
-                    height: 1.25,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFD4AF37),
-                  foregroundColor: Colors.black,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                ),
-                onPressed: cargando ? null : iniciarSesion,
-                child: cargando
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          color: Colors.black,
-                          strokeWidth: 2.4,
-                        ),
-                      )
-                    : const Text(
-                        'Iniciar sesión',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 15.5,
-                        ),
-                      ),
-              ),
-            ),
-            if (hayCuentasGuardadas) ...[
-              const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: OutlinedButton.icon(
-                  onPressed: cargando ? null : _iniciarConHuella,
-                  icon: const Icon(Icons.fingerprint_rounded),
-                  label: const Text('Iniciar con huella'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: BorderSide(
-                      color: const Color(0xFFD4AF37).withOpacity(.75),
-                      width: 1.2,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                    textStyle: const TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 15,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-            const SizedBox(height: 14),
-           TextButton(
-              onPressed: cargando
-                  ? null
-                  : () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => tipoLogin == 'cliente'
-                              ? const RegistroUsuarioScreen()
-                              : const RegistroSocioScreen(),
-                        ),
-                      );
-                    },
-              child: Text(
-                tipoLogin == 'cliente'
-                    ? '¿No tienes cuenta? Regístrate'
-                    : '¿Eres profesional? Regístrate',
-                style: const TextStyle(
-                  color: Color(0xFF9EC5FF),
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
-        ),
-=======
           ),
           _tipoLoginButton(
             label: 'Profesional',
@@ -1311,7 +949,6 @@ class _LoginScreenState extends State<LoginScreen>
                   },
           ),
         ],
->>>>>>> 4cf5bdeb (Actualizacion 03-12-26)
       ),
     );
   }

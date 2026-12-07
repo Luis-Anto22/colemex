@@ -65,11 +65,8 @@ class _PanelInicioState extends State<PanelInicio> {
     _busquedaController.addListener(_onBusquedaChanged);
     _cargarEspecialidades();
     _cargarMisCasos();
-<<<<<<< HEAD
-=======
     _cargarHistorialCliente();
     LegalChromeThemeController.init();
->>>>>>> 4cf5bdeb (Actualizacion 03-12-26)
   }
 
   @override
@@ -93,8 +90,6 @@ class _PanelInicioState extends State<PanelInicio> {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getInt('id') ?? 0;
   }
-<<<<<<< HEAD
-=======
 
   Future<void> _cargarTodoInicio() async {
     await Future.wait([
@@ -102,7 +97,6 @@ class _PanelInicioState extends State<PanelInicio> {
       _cargarHistorialCliente(),
     ]);
   }
->>>>>>> 4cf5bdeb (Actualizacion 03-12-26)
 
   Future<void> _cargarMisCasos() async {
     if (!mounted) return;
@@ -664,41 +658,6 @@ class _PanelInicioState extends State<PanelInicio> {
                 ),
               ],
             ),
-<<<<<<< HEAD
-          ),
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              IconButton(
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Notificaciones en ajustes')),
-                  );
-                },
-                icon: const Icon(
-                  Icons.notifications_none_rounded,
-                  color: Colors.white,
-                  size: 29,
-                ),
-              ),
-              Positioned(
-                right: 8,
-                top: 5,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: _red,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: const Text(
-                    '3',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 10,
-=======
             child: SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -833,7 +792,6 @@ class _PanelInicioState extends State<PanelInicio> {
                     text: '$label: ',
                     style: TextStyle(
                       color: _primaryText,
->>>>>>> 4cf5bdeb (Actualizacion 03-12-26)
                       fontWeight: FontWeight.w900,
                     ),
                   ),
@@ -937,6 +895,19 @@ class _PanelInicioState extends State<PanelInicio> {
             background: _surface,
             border: _lineColor,
             onTap: _cambiarTema,
+          ),
+          const SizedBox(width: 8),
+          _HeaderIconButton(
+            icon: Icons.notifications_none_rounded,
+            tooltip: 'Notificaciones',
+            foreground: _primaryText,
+            background: _surface,
+            border: _lineColor,
+            onTap: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Notificaciones en ajustes')),
+              );
+            },
           ),
           const SizedBox(width: 8),
           Container(
