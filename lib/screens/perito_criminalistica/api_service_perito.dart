@@ -1,16 +1,26 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiServicePerito {
   static const String baseUrl = 'https://corporativolegaldigital.com/api';
 
   static const Duration _timeout = Duration(seconds: 25);
 
-  static const Map<String, String> _headers = {
-    'Accept': 'application/json',
-    'Content-Type': 'application/json',
-  };
+  static Future<Map<String, String>> _headers() async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = (prefs.getString('token') ?? '')
+        .trim()
+        .replaceFirst(RegExp(r'^Bearer\s+', caseSensitive: false), '')
+        .trim();
+
+    return {
+      'Accept': 'application/json',
+      'Content-Type': 'application/json',
+      if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+    };
+  }
 
   static Uri _uri(String path, [Map<String, dynamic>? query]) {
     final cleanPath = path.startsWith('/') ? path.substring(1) : path;
@@ -100,7 +110,7 @@ class ApiServicePerito {
     final response = await http
         .get(
           _uri(path, query),
-          headers: _headers,
+          headers: await _headers(),
         )
         .timeout(_timeout);
 
@@ -120,7 +130,7 @@ class ApiServicePerito {
     final response = await http
         .post(
           _uri(path),
-          headers: _headers,
+          headers: await _headers(),
           body: jsonEncode(body ?? {}),
         )
         .timeout(_timeout);
@@ -141,7 +151,7 @@ class ApiServicePerito {
     final response = await http
         .put(
           _uri(path),
-          headers: _headers,
+          headers: await _headers(),
           body: jsonEncode(body ?? {}),
         )
         .timeout(_timeout);
@@ -159,7 +169,7 @@ class ApiServicePerito {
     final response = await http
         .delete(
           _uri(path),
-          headers: _headers,
+          headers: await _headers(),
         )
         .timeout(_timeout);
 
