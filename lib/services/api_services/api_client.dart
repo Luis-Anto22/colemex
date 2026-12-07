@@ -2,8 +2,20 @@ import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiClient {
+  Future<Map<String, String>> _authHeaders() async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = (prefs.getString('token') ?? '')
+        .replaceFirst(RegExp(r'^Bearer\s+', caseSensitive: false), '')
+        .trim();
+
+    return {
+      if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+    };
+  }
+
   final String baseUrl = 'https://corporativolegaldigital.com/api';
 
   Uri _buildUri(String path, [Map<String, dynamic>? query]) {
@@ -55,6 +67,7 @@ class ApiClient {
       _buildUri(path, params),
       headers: {
         'Accept': 'application/json',
+        ...(await _authHeaders()),
       },
     );
 
@@ -69,6 +82,7 @@ class ApiClient {
       _buildUri(path),
       headers: {
         'Accept': 'application/json',
+        ...(await _authHeaders()),
         'Content-Type': 'application/x-www-form-urlencoded',
       },
       body: data.map((k, v) => MapEntry(k, '$v')),
@@ -85,6 +99,7 @@ class ApiClient {
       _buildUri(path),
       headers: {
         'Accept': 'application/json',
+        ...(await _authHeaders()),
         'Content-Type': 'application/x-www-form-urlencoded',
       },
       body: data.map((k, v) => MapEntry(k, '$v')),
@@ -98,6 +113,7 @@ class ApiClient {
       _buildUri(path),
       headers: {
         'Accept': 'application/json',
+        ...(await _authHeaders()),
       },
     );
 
@@ -116,6 +132,7 @@ class ApiClient {
 
     request.headers.addAll({
       'Accept': 'application/json',
+        ...(await _authHeaders()),
     });
 
     request.fields.addAll(fields);
